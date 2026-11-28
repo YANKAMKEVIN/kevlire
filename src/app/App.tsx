@@ -1,0 +1,121 @@
+/**
+ * Racine de l'appli : état, sauvegarde automatique, voix et navigation.
+ */
+import type { JSX } from 'preact';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import { setSfxEnabled } from '../audio/sfx';
+import { createSpeaker, type Speaker } from '../audio/speech';
+import { dayNumber } from '../domain/mastery';
+import { persist, type KeyValueStore, type LoadResult } from '../save/storage';
+import { Accueil } from '../ui/screens/Accueil';
+import { Album } from '../ui/screens/Album';
+import { Carte } from '../ui/screens/Carte';
+import { Bibliotheque, Histoire } from '../ui/screens/Histoires';
+import { Seance } from '../ui/screens/Seance';
+import { Parent } from '../ui/parent/Parent';
+import { AppContext, type AppContextValue } from './context';
+import { activeProfile, reducer, type AppState, type Route } from './state';
+
+const CHILD_ROUTES: ReadonlySet<Route['name']> = new Set(['carte', 'seance', 'bibliotheque', 'histoire', 'album']);
+
+export function App({ store, initial, speaker: injected }: { store: KeyValueStore; initial: LoadResult; speaker?: Speaker }): JSX.Element {
+  const [state, dispatch] = useReducer(reducer, null, (): AppState => ({ save: initial.save, route: { name: 'accueil' } }));
+  const speaker = useMemo(() => injected ?? createSpeaker(), []);
+  const [subtitle, setSubtitle] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(initial.recovered ? 'La dernière sauvegarde était abîmée : la copie de secours a été restaurée.' : null);
+  const profile = activeProfile(state.save);
+
+  // Sauvegarde automatique (regroupée) à chaque changement.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const t = setTimeout(() => {
+      const r = persist(store, state.save);
+      if (r !== 'ok') setWarning(r === 'quota' ? 'Plus de place pour sauvegarder sur cet appareil.' : 'La sauvegarde a échoué.');
+    }, 250);
+    return () => clearTimeout(t);
+  }, [state.save]);
+
+  // Réglages de voix et d'affichage du lecteur actif.
+  useEffect(() => {
+    speaker.setVoice(state.save.voiceURI);
+    if (profile) {
+      speaker.setRate(profile.settings.speechRate);
+      setSfxEnabled(profile.settings.sfx);
+    }
+    document.documentElement.classList.toggle('capitales', profile?.settings.letterStyle === 'capitales');
+  }, [state.save.voiceURI, profile?.settings]);
+
+  // Sous-titres quand aucune voix n'est disponible.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = speaker.onSpeak((text) => {
+      if (speaker.available) return;
+      setSubtitle(text);
+      clearTimeout(timer);
+      timer = setTimeout(() => setSubtitle(null), 2500);
+    });
+    return () => {
+      off();
+      clearTimeout(timer);
+    };
+  }, []);
+
+  const ctx: AppContextValue = useMemo(
+    () => ({
+      state,
+      dispatch,
+      speaker,
+      today: () => dayNumber(new Date()),
+      go: (route: Route) => {
+        speaker.cancel();
+        setSubtitle(null);
+        dispatch({ type: 'naviguer', route });
+        window.scrollTo(0, 0);
+      },
+    }),
+    [state],
+  );
+
+  const route: Route = CHILD_ROUTES.has(state.route.name) && !profile ? { name: 'accueil' } : state.route;
+  return (
+    <AppContext.Provider value={ctx}>
+      {screen(route)}
+      {subtitle && (
+        <div class="sous-titre" role="status" data-testid="sous-titre">
+          {subtitle}
+        </div>
+      )}
+      {warning && (
+        <div class="alerte" role="alert">
+          <span>{warning}</span>
+          <button type="button" onClick={() => setWarning(null)} aria-label="Fermer">
+            ×
+          </button>
+        </div>
+      )}
+    </AppContext.Provider>
+  );
+}
+
+function screen(route: Route): JSX.Element {
+  switch (route.name) {
+    case 'accueil':
+      return <Accueil />;
+    case 'carte':
+      return <Carte />;
+    case 'seance':
+      return <Seance key={`${route.kind}-${route.lesson}`} kind={route.kind} lessonN={route.lesson} />;
+    case 'bibliotheque':
+      return <Bibliotheque />;
+    case 'histoire':
+      return <Histoire key={route.id} id={route.id} />;
+    case 'album':
+      return <Album />;
+    case 'parent':
+      return <Parent />;
+  }
+}

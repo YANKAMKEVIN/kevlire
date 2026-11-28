@@ -1,0 +1,351 @@
+.parent,
+.barriere {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  max-width: 900px;
+  user-select: text;
+}
+.parent h3 {
+  font-family: var(--police-titre);
+  font-size: 22px;
+  margin: 18px 0 10px;
+}
+.parent h4 {
+  margin: 16px 0 6px;
+}
+
+.barriere__carte {
+  width: min(100%, 420px);
+  margin: 20px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.barriere__question {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-size: 30px;
+  font-weight: 800;
+}
+.barriere__saisie {
+  min-width: 140px;
+  padding: 10px 20px;
+  border-radius: 16px;
+  background: var(--creme);
+  font-size: 32px;
+  font-weight: 800;
+}
+.barriere__saisie--faux {
+  animation: secoue 0.45s;
+  color: var(--corail-fonce);
+}
+.pave {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 10px;
+}
+.pave__touche {
+  height: 60px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--creme);
+  font-size: 26px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--sable);
+}
+.pave__touche:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.pave__touche:nth-child(10) {
+  grid-column: 2;
+}
+
+.onglets {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+.onglet {
+  flex: none;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--papier);
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--sable);
+}
+.onglet--actif {
+  background: var(--encre);
+  color: #fff;
+  box-shadow: none;
+}
+
+.progres__enfants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.puce {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px 4px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--papier);
+  font-weight: 700;
+}
+.puce--active {
+  box-shadow: 0 0 0 3px var(--menthe);
+}
+.resume {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .resume {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.chiffre {
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--papier);
+  box-shadow: var(--ombre-papier);
+  display: flex;
+  flex-direction: column;
+}
+.chiffre strong {
+  font-family: var(--police-titre);
+  font-size: 36px;
+  color: var(--prune);
+  line-height: 1;
+}
+.chiffre span {
+  color: var(--encre-douce);
+  font-size: 14px;
+}
+.conseil {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: #e6f8f1;
+  border-left: 6px solid var(--menthe);
+}
+.semaine {
+  margin: 20px 0 0;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--papier);
+  box-shadow: var(--ombre-papier);
+}
+.semaine figcaption {
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.semaine__barres {
+  position: relative;
+  height: 140px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+.semaine__barres::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--objectif) * 0.82 + 22px);
+  border-top: 2px dashed rgba(43, 42, 76, 0.25);
+  pointer-events: none;
+}
+.semaine__jour {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+.semaine__jour > div {
+  max-height: calc(100% - 22px);
+}
+.barre {
+  width: 100%;
+  min-height: 4px;
+  border-radius: 8px 8px 3px 3px;
+  background: var(--ciel-clair);
+  display: flex;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.barre--atteint {
+  background: var(--menthe);
+  color: #fff;
+}
+.sons__legende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 14px;
+  color: var(--encre-douce);
+  margin-bottom: 10px;
+}
+.pastille {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.sons__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 8px;
+}
+.son {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border-radius: 14px;
+  font-family: var(--police-lecture);
+  font-size: 24px;
+  font-weight: 700;
+}
+.son--jamais,
+.pastille--jamais { background: #ece9f2; color: #aaa6bd; }
+.son--debut,
+.pastille--debut { background: #ffd9d2; }
+.son--cours,
+.pastille--cours { background: #ffe7a8; }
+.son--acquis,
+.pastille--acquis { background: #bdeedd; }
+
+.reglage {
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--papier);
+  box-shadow: var(--ombre-papier);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.reglage legend {
+  float: left;
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 19px;
+  margin-bottom: 4px;
+}
+.reglage select,
+.reglage input[type='range'] {
+  width: 100%;
+  padding: 8px;
+  border-radius: 12px;
+  border: 2px solid var(--sable);
+  background: #fff;
+}
+.reglage input[type='range'] {
+  accent-color: var(--menthe);
+  border: 0;
+}
+.reglage__bornes {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--encre-douce);
+}
+.reglage__ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.reglage__ligne select {
+  width: auto;
+}
+.radio,
+.case-a-cocher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.radio input,
+.case-a-cocher input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--menthe);
+}
+.note {
+  color: var(--encre-douce);
+  font-size: 15px;
+}
+.liste-lecteurs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.liste-lecteurs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--papier);
+}
+.liste-lecteurs__nom {
+  flex: 1;
+  min-width: 120px;
+  padding: 8px 12px;
+  border: 2px solid var(--sable);
+  border-radius: 12px;
+  font-weight: 700;
+}
+.liste-lecteurs .bouton {
+  min-height: 42px;
+  font-size: 16px;
+  padding: 6px 16px;
+}
+.confirmer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.donnees__actions {
+  display: flex;
+  gap: 12px;
+}
+.bouton--fichier input {
+  display: none;
+}
+.message {
+  font-weight: 700;
+  color: var(--menthe-fonce);
+}
+.methode {
+  max-width: 680px;
+  line-height: 1.55;
+}
+.methode li {
+  margin-bottom: 6px;
+}
+.vide {
+  color: var(--encre-douce);
+}

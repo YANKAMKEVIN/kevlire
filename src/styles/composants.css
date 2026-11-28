@@ -1,0 +1,248 @@
+/* ---------- Boutons « papier » ---------- */
+.bouton {
+  --fond: var(--corail);
+  --bord: var(--corail-fonce);
+  --texte: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fond);
+  color: var(--texte);
+  font-weight: 800;
+  font-size: 20px;
+  box-shadow: 0 6px 0 var(--bord), var(--ombre-douce);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+}
+.bouton:active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--bord);
+}
+.bouton:disabled {
+  filter: grayscale(0.8);
+  opacity: 0.55;
+  cursor: default;
+}
+.bouton--grand {
+  min-height: 68px;
+  padding: 12px 34px;
+  font-size: 24px;
+}
+.bouton--menthe { --fond: var(--menthe); --bord: var(--menthe-fonce); }
+.bouton--ciel { --fond: var(--ciel); --bord: var(--ciel-fonce); }
+.bouton--prune { --fond: var(--prune); --bord: var(--prune-fonce); }
+.bouton--tournesol { --fond: var(--tournesol); --bord: var(--tournesol-fonce); --texte: var(--encre); }
+.bouton--creme { --fond: var(--papier); --bord: var(--sable); --texte: var(--encre); }
+
+.rond {
+  --fond: var(--papier);
+  --bord: var(--sable);
+  flex: none;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fond);
+  color: var(--encre);
+  box-shadow: 0 5px 0 var(--bord);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.rond:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--bord);
+}
+.rond--prune { --fond: var(--prune); --bord: var(--prune-fonce); color: #fff; }
+.rond--menthe { --fond: var(--menthe); --bord: var(--menthe-fonce); color: #fff; }
+.rond--tournesol { --fond: var(--tournesol); --bord: var(--tournesol-fonce); }
+.rond--corail { --fond: var(--corail); --bord: var(--corail-fonce); color: #fff; }
+.rond--ciel { --fond: var(--ciel); --bord: var(--ciel-fonce); color: #fff; }
+.rond--pulse {
+  animation: pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+/* ---------- Cartes ---------- */
+.carte-papier {
+  background: var(--papier);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre-papier);
+  padding: 24px;
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.entete__titre {
+  flex: 1;
+  font-size: clamp(24px, 5vw, 34px);
+}
+.entete__droite {
+  font-weight: 800;
+  color: var(--encre-douce);
+}
+
+/* ---------- Étoiles ---------- */
+.etoiles {
+  display: inline-flex;
+  gap: 2px;
+}
+.etoile {
+  color: rgba(43, 42, 76, 0.15);
+  display: inline-flex;
+}
+.etoile--on {
+  color: var(--tournesol);
+  filter: drop-shadow(0 2px 0 var(--tournesol-fonce));
+}
+.bilan__etoiles .etoile--on {
+  animation: etoile-pop 0.5s var(--rebond) both;
+}
+.bilan__etoiles .etoile:nth-child(2) { animation-delay: 0.35s; }
+.bilan__etoiles .etoile:nth-child(3) { animation-delay: 0.7s; }
+@keyframes etoile-pop {
+  from {
+    transform: scale(0) rotate(-60deg);
+  }
+}
+
+/* ---------- Mots ---------- */
+.mot {
+  white-space: nowrap;
+}
+.syl--0 { color: var(--syl-0); }
+.syl--1 { color: var(--syl-1); }
+.muette { color: var(--muette) !important; }
+.cible {
+  color: var(--corail);
+  background: linear-gradient(transparent 62%, rgba(255, 193, 69, 0.55) 62%);
+  border-radius: 4px;
+}
+
+/* ---------- Mascotte ---------- */
+.plume {
+  pointer-events: none;
+}
+.saute {
+  animation: saute 0.6s var(--rebond);
+}
+@keyframes saute {
+  30% {
+    transform: translateY(-18px) scale(1.05);
+  }
+}
+
+.plume-anim svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plume-anim #yeux {
+  animation: cligne 4.5s infinite;
+}
+.plume-anim #aile {
+  animation: salut 3s ease-in-out infinite;
+}
+@keyframes cligne {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes salut {
+  0%, 60%, 100% { transform: rotate(0); }
+  70% { transform: rotate(-22deg); }
+  80% { transform: rotate(-6deg); }
+  90% { transform: rotate(-20deg); }
+}
+
+.bulle-dialogue {
+  position: relative;
+  background: var(--papier);
+  border-radius: 22px;
+  padding: 12px 18px;
+  box-shadow: var(--ombre-papier);
+  font-weight: 600;
+}
+
+/* ---------- Confettis ---------- */
+.confettis {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+.confettis i {
+  position: absolute;
+  top: -20px;
+  width: 12px;
+  height: 18px;
+  border-radius: 3px;
+  animation: tombe linear forwards;
+}
+@keyframes tombe {
+  to {
+    top: 105%;
+    transform: rotate(720deg) translateX(40px);
+  }
+}
+
+/* ---------- Scènes ---------- */
+.scene {
+  position: relative;
+  background-size: cover;
+  background-position: center bottom;
+  border-radius: var(--rayon);
+  overflow: hidden;
+  aspect-ratio: 400 / 250;
+}
+
+/* ---------- Sous-titres et alertes ---------- */
+.sous-titre {
+  position: fixed;
+  left: 50%;
+  top: calc(6px + var(--haut-sur));
+  transform: translateX(-50%);
+  max-width: min(90vw, 640px);
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(43, 42, 76, 0.88);
+  color: #fff;
+  font-family: var(--police-lecture);
+  font-size: 16px;
+  padding: 6px 16px;
+  z-index: 20;
+  pointer-events: none;
+}
+.alerte {
+  position: fixed;
+  top: calc(10px + var(--haut-sur));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: min(92vw, 560px);
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--tournesol);
+  box-shadow: var(--ombre-douce);
+  z-index: 30;
+  font-weight: 700;
+}
+.alerte button {
+  border: 0;
+  background: none;
+  font-size: 26px;
+}
