@@ -6,7 +6,7 @@ import { useApp, useProfile } from '../../app/context';
 import { grapheme } from '../../content/graphemes';
 import { LESSONS } from '../../content/lessons';
 import { illustratedWord } from '../../domain/exercises';
-import { EnTete, Illus } from '../components/kit';
+import { BoutonRond, EnTete, Illus } from '../components/kit';
 import { stickerIllus } from './Bilan';
 
 export function Album(): JSX.Element {
@@ -19,6 +19,7 @@ export function Album(): JSX.Element {
         <span class="album__compte">
           {count} / {LESSONS.length}
         </span>
+        <BoutonRond icon="diplome" label="Mes diplômes" tone="menthe" onClick={() => go({ name: 'diplomes' })} testid="bouton-diplomes" />
       </EnTete>
       <div class="album__page">
         {LESSONS.map((l, i) => {

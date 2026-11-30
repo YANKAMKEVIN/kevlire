@@ -21,6 +21,11 @@ export function Reglages(): JSX.Element {
     <div class="reglages">
       <fieldset class="reglage">
         <legend>Voix de Plume</legend>
+        {speaker.recorded > 0 && (
+          <p class="note" data-testid="voix-enregistree">
+            Voix enregistrée : {speaker.recorded} phrases dites par une vraie voix. Les autres utilisent la voix ci-dessous.
+          </p>
+        )}
         {voices.length === 0 ? (
           <p class="note">
             Aucune voix française n’est installée sur cet appareil : les consignes s’affichent alors en sous-titres. Sur iPhone/iPad : Réglages › Accessibilité › Contenu énoncé › Voix ›

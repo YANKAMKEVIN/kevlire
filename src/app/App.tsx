@@ -4,19 +4,21 @@
 import type { JSX } from 'preact';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { setSfxEnabled } from '../audio/sfx';
+import { loadClipBank } from '../audio/clips';
 import { createSpeaker, type Speaker } from '../audio/speech';
 import { dayNumber } from '../domain/mastery';
 import { persist, type KeyValueStore, type LoadResult } from '../save/storage';
 import { Accueil } from '../ui/screens/Accueil';
 import { Album } from '../ui/screens/Album';
 import { Carte } from '../ui/screens/Carte';
+import { Diplomes } from '../ui/screens/Diplomes';
 import { Bibliotheque, Histoire } from '../ui/screens/Histoires';
 import { Seance } from '../ui/screens/Seance';
 import { Parent } from '../ui/parent/Parent';
 import { AppContext, type AppContextValue } from './context';
 import { activeProfile, reducer, type AppState, type Route } from './state';
 
-const CHILD_ROUTES: ReadonlySet<Route['name']> = new Set(['carte', 'seance', 'bibliotheque', 'histoire', 'album']);
+const CHILD_ROUTES: ReadonlySet<Route['name']> = new Set(['carte', 'seance', 'bibliotheque', 'histoire', 'album', 'diplomes']);
 
 export function App({ store, initial, speaker: injected }: { store: KeyValueStore; initial: LoadResult; speaker?: Speaker }): JSX.Element {
   const [state, dispatch] = useReducer(reducer, null, (): AppState => ({ save: initial.save, route: { name: 'accueil' } }));
@@ -48,6 +50,16 @@ export function App({ store, initial, speaker: injected }: { store: KeyValueStor
     }
     document.documentElement.classList.toggle('capitales', profile?.settings.letterStyle === 'capitales');
   }, [state.save.voiceURI, profile?.settings]);
+
+  // Voix enregistrée (si des fichiers ont été ajoutés dans public/voix).
+  const [, setRecorded] = useState(0);
+  useEffect(() => {
+    if (injected) return;
+    void loadClipBank(import.meta.env.BASE_URL).then((bank) => {
+      speaker.setClips(bank);
+      setRecorded(bank.size);
+    });
+  }, []);
 
   // Sous-titres quand aucune voix n'est disponible.
   useEffect(() => {
@@ -115,6 +127,8 @@ function screen(route: Route): JSX.Element {
       return <Histoire key={route.id} id={route.id} />;
     case 'album':
       return <Album />;
+    case 'diplomes':
+      return <Diplomes key={route.open ?? 'liste'} open={route.open} />;
     case 'parent':
       return <Parent />;
   }

@@ -16,7 +16,8 @@ export function Decouverte({ ex, onDone }: ExerciceProps<{ type: 'decouverte'; g
     [
       ['Voici un nouveau son !'],
       [g.say, { sound: true }],
-      [`comme dans… ${cue.text}`],
+      ['comme dans…'],
+      [cue.text],
       ['Touche la lettre pour l’entendre.'],
     ],
     `decouverte-${g.id}`,

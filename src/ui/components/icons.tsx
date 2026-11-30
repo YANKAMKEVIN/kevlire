@@ -16,7 +16,10 @@ type IconName =
   | 'plus'
   | 'coche'
   | 'revision'
-  | 'lecture';
+  | 'lecture'
+  | 'partager'
+  | 'diplome'
+  | 'telecharger';
 
 const PATHS: Record<IconName, JSX.Element> = {
   son: (
@@ -61,6 +64,23 @@ const PATHS: Record<IconName, JSX.Element> = {
   coche: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   revision: <path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" />,
   lecture: <path d="M8 5l11 7-11 7z" fill="currentColor" />,
+  partager: (
+    <>
+      <circle cx="18" cy="5.5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="18.5" r="2.5" />
+      <path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" />
+    </>
+  ),
+  diplome: (
+    <>
+      <rect x="3.5" y="4" width="17" height="12" rx="2" />
+      <path d="M7 8h10M7 11.5h6" />
+      <circle cx="16.5" cy="16" r="3" fill="currentColor" stroke="none" />
+      <path d="M15 18.5l-1 3.5 2.5-1.2L19 22l-1-3.5" />
+    </>
+  ),
+  telecharger: <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />,
 };
 
 export function Icon({ name, size = 28, label }: { name: IconName; size?: number; label?: string }): JSX.Element {

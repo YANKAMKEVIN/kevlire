@@ -3,8 +3,17 @@ import { answerCurrent, openWithSave, playWholeSession, seedSave } from './helpe
 
 test.use({ reducedMotion: 'reduce' });
 
-test('premier lancement : créer un lecteur et réussir la leçon 1', async ({ page }) => {
+test('premier lancement : lire sa première syllabe, créer un lecteur, réussir la leçon 1', async ({ page }) => {
   await openWithSave(page, null);
+  // La première minute : l'enfant lit « ma » avant tout formulaire.
+  await expect(page.getByTestId('premiere-syllabe')).toHaveAttribute('data-etape', 'ecoute');
+  await expect(page.getByTestId('nouveau-lecteur')).toHaveCount(0);
+  await page.getByTestId('premiere-c').click();
+  await page.getByTestId('premiere-v').click();
+  await expect(page.getByTestId('premiere-ma')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('premiere-ma').click();
+  await expect(page.getByTestId('premiere-syllabe')).toHaveAttribute('data-etape', 'bravo');
+  await page.getByTestId('premiere-suite').click();
   await expect(page.getByTestId('nouveau-lecteur')).toBeVisible();
   await expect(page.getByTestId('creer')).toBeDisabled();
   await page.getByTestId('prenom').fill('Léa');
@@ -80,6 +89,7 @@ test('espace parents : barrière, progrès, réglages, export', async ({ page })
   for (const d of answer) await page.getByTestId(`touche-${d}`).click();
   await page.getByTestId('valider-barriere').click();
   await expect(page.getByTestId('parent')).toBeVisible();
+  await page.getByTestId('onglet-progres').click();
   await expect(page.getByTestId('chiffre-lecons')).toContainText('5');
   await expect(page.getByTestId('conseil')).toContainText('b');
   await page.getByTestId('onglet-reglages').click();
@@ -93,7 +103,53 @@ test('espace parents : barrière, progrès, réglages, export', async ({ page })
 
 test('une sauvegarde abîmée ne bloque pas l’appli', async ({ page }) => {
   await openWithSave(page, '{"pas":"une sauvegarde"');
+  await expect(page.getByTestId('premiere-syllabe')).toBeVisible();
+  await page.getByTestId('premiere-passer').click();
   await expect(page.getByTestId('nouveau-lecteur')).toBeVisible();
+});
+
+test('finir un monde donne un diplôme à partager', async ({ page }) => {
+  await openWithSave(page, seedSave(5));
+  await page.getByTestId('lecteur').click();
+  await page.getByTestId('etape-6').click();
+  await playWholeSession(page);
+  await expect(page.getByTestId('diplome-gagne')).toContainText('La prairie des voyelles');
+  await page.getByTestId('voir-diplome').click();
+  await expect(page.getByTestId('diplome-image')).toBeVisible();
+  // L'image est un vrai PNG au format portrait.
+  const size = await page.getByTestId('diplome-image').evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
+  expect(size).toEqual([1080, 1350]);
+  await expect(page.getByTestId('partager-diplome')).toBeEnabled();
+  const download = page.waitForEvent('download');
+  await page.getByTestId('enregistrer-diplome').click();
+  expect((await download).suggestedFilename()).toBe('diplome-plume-lea-monde-1.png');
+  await page.getByTestId('retour').click();
+  await expect(page.getByTestId('diplome-prairie')).toBeEnabled();
+  await expect(page.getByTestId('diplome-foret')).toBeDisabled();
+});
+
+test('bilan de la semaine pour les parents, prêt à envoyer', async ({ page, context }) => {
+  const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+  await openWithSave(page, seedSave(6, { practice: { [today]: 720, [today - 1]: 600 } }));
+  await page.getByTestId('bouton-parent').click();
+  const answer = (await page.getByTestId('question').getAttribute('data-reponse'))!;
+  for (const d of answer) await page.getByTestId(`touche-${d}`).click();
+  await page.getByTestId('valider-barriere').click();
+  await expect(page.getByTestId('bilan-semaine')).toBeVisible();
+  await expect(page.getByTestId('hebdo-minutes')).toHaveText('22');
+  await expect(page.getByTestId('hebdo-phrase')).toContainText('Léa a lu 22 minutes sur 2 jours');
+  await expect(page.getByTestId('hebdo-conseil')).toContainText('b');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => undefined);
+  await page.evaluate(() => {
+    // Feuille de partage simulée : on garde le texte envoyé.
+    (navigator as unknown as { share: (d: ShareData) => Promise<void> }).share = async (d) => {
+      (window as unknown as { partage: string }).partage = d.text ?? '';
+    };
+  });
+  await page.getByTestId('partager-bilan').click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { partage?: string }).partage ?? '')).toContain('bilan de Léa');
+  await page.getByTestId('voir-diplomes').click();
+  await expect(page.getByTestId('diplome-prairie')).toBeEnabled();
 });
 
 test('toutes les leçons sont jouables d’un bout à l’autre', async ({ page }) => {
@@ -107,4 +163,6 @@ test('toutes les leçons sont jouables d’un bout à l’autre', async ({ page 
   }
   await page.getByTestId('bouton-album').click();
   await expect(page.locator('.emplacement--plein')).toHaveCount(30);
+  await page.getByTestId('bouton-diplomes').click();
+  for (const w of ['prairie', 'foret', 'riviere', 'montagne', 'ciel']) await expect(page.getByTestId(`diplome-${w}`)).toBeEnabled();
 });

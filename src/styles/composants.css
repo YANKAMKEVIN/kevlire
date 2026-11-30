@@ -90,6 +90,9 @@
   font-size: clamp(24px, 5vw, 34px);
 }
 .entete__droite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-weight: 800;
   color: var(--encre-douce);
 }

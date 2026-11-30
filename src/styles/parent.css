@@ -349,3 +349,130 @@
 .vide {
   color: var(--encre-douce);
 }
+
+/* ---------- Bilan de la semaine ---------- */
+.hebdo__carte {
+  padding: 20px;
+  border-radius: var(--rayon);
+  background: var(--papier);
+  box-shadow: var(--ombre-papier);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-top: 8px solid var(--menthe);
+}
+.hebdo__tete {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hebdo__tete .illus {
+  flex: none;
+  border-radius: 50%;
+  background: var(--creme);
+}
+.hebdo__periode {
+  margin: 0;
+  color: var(--encre-douce);
+  font-size: 14px;
+}
+.parent .hebdo__titre {
+  margin: 2px 0 0;
+  font-size: 26px;
+}
+.hebdo__phrase {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.45;
+}
+.hebdo__chiffres {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .hebdo__chiffres {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.hebdo__chiffre {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--creme);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hebdo__chiffre strong {
+  font-family: var(--police-titre);
+  font-size: 34px;
+  line-height: 1;
+  color: var(--prune);
+}
+.hebdo__chiffre em {
+  font-style: normal;
+  font-size: 18px;
+  color: var(--encre-douce);
+}
+.hebdo__chiffre span {
+  font-weight: 700;
+  font-size: 14px;
+}
+.hebdo__chiffre small {
+  color: var(--encre-douce);
+  font-size: 13px;
+}
+.tendance--hausse {
+  color: var(--menthe-fonce) !important;
+  font-weight: 700;
+}
+.tendance--baisse {
+  color: var(--corail-fonce) !important;
+  font-weight: 700;
+}
+.hebdo__sons p {
+  margin: 0 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.hebdo__etiquette {
+  min-width: 86px;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.hebdo__etiquette--ok {
+  color: var(--menthe-fonce);
+}
+.hebdo__etiquette--revoir {
+  color: var(--corail-fonce);
+}
+.hebdo__conseil {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: #e6f8f1;
+  border-left: 6px solid var(--menthe);
+  line-height: 1.45;
+}
+.hebdo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.hebdo__notice {
+  margin: 0;
+  font-weight: 700;
+  color: var(--menthe-fonce);
+}
+.hebdo__sons .son {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 14px;
+}
