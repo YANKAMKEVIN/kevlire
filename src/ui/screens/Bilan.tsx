@@ -5,7 +5,7 @@ import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { useApp } from '../../app/context';
 import { grapheme } from '../../content/graphemes';
-import { LESSONS } from '../../content/lessons';
+import { LESSONS, WORLDS, type WorldId } from '../../content/lessons';
 import type { CompletionReward } from '../../domain/progress';
 import type { LessonOutcome } from '../../domain/session';
 import { Bouton, Confettis, Etoiles, Illus, Plume } from '../components/kit';
@@ -26,6 +26,7 @@ export function Bilan(props: {
   lessonN: number;
   outcome: LessonOutcome;
   reward: CompletionReward | null;
+  diploma?: WorldId | null;
 }): JSX.Element {
   const { go, speaker } = useApp();
   const { outcome, reward } = props;
@@ -35,6 +36,7 @@ export function Bilan(props: {
     void speaker.say(message);
     if (reward?.sticker) void speaker.say('Tu as gagné un autocollant !');
     if (reward?.story) void speaker.say('Et une nouvelle histoire t’attend !');
+    if (props.diploma) void speaker.say('Tu as fini tout un monde ! Voici ton diplôme !');
   }, []);
 
   return (
@@ -58,7 +60,17 @@ export function Bilan(props: {
             <span>Nouvel autocollant !</span>
           </div>
         )}
+        {props.diploma && (
+          <div class="bilan__diplome" data-testid="diplome-gagne">
+            <span>Diplôme gagné : {WORLDS.find((w) => w.id === props.diploma)?.name}</span>
+          </div>
+        )}
         <div class="bilan__actions">
+          {props.diploma && (
+            <Bouton tone="tournesol" big icon="diplome" onClick={() => go({ name: 'diplomes', open: props.diploma! })} testid="voir-diplome">
+              Voir mon diplôme
+            </Bouton>
+          )}
           {reward?.story && (
             <Bouton tone="prune" big icon="livre" onClick={() => go({ name: 'histoire', id: reward.story!.id })} testid="lire-histoire">
               Lire « {reward.story.title} »

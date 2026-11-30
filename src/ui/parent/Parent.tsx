@@ -6,14 +6,16 @@ import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../../app/context';
 import { createRng } from '../../domain/rng';
 import { Bouton, EnTete } from '../components/kit';
+import { BilanSemaine } from './BilanSemaine';
 import { Donnees } from './Donnees';
 import { checkGate, makeGate } from './gate';
 import { Methode } from './Methode';
 import { Progres } from './Progres';
 import { Reglages } from './Reglages';
 
-type Onglet = 'progres' | 'reglages' | 'donnees' | 'methode';
+type Onglet = 'semaine' | 'progres' | 'reglages' | 'donnees' | 'methode';
 const ONGLETS: readonly [Onglet, string][] = [
+  ['semaine', 'Cette semaine'],
   ['progres', 'Progrès'],
   ['reglages', 'Réglages'],
   ['donnees', 'Lecteurs et données'],
@@ -23,7 +25,7 @@ const ONGLETS: readonly [Onglet, string][] = [
 export function Parent(): JSX.Element {
   const { go } = useApp();
   const [ok, setOk] = useState(false);
-  const [tab, setTab] = useState<Onglet>('progres');
+  const [tab, setTab] = useState<Onglet>('semaine');
   const back = (): void => go({ name: 'accueil' });
   if (!ok) return <Barriere onOk={() => setOk(true)} onBack={back} />;
   return (
@@ -37,6 +39,7 @@ export function Parent(): JSX.Element {
         ))}
       </nav>
       <section class="parent__corps" role="tabpanel">
+        {tab === 'semaine' && <BilanSemaine />}
         {tab === 'progres' && <Progres />}
         {tab === 'reglages' && <Reglages />}
         {tab === 'donnees' && <Donnees />}

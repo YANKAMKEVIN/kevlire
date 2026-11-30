@@ -6,8 +6,9 @@ import type { JSX } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { playSfx } from '../../audio/sfx';
 import { useApp, useProfile } from '../../app/context';
-import { LESSONS } from '../../content/lessons';
+import { LESSONS, type WorldId } from '../../content/lessons';
 import { correctAnswer, exerciseItem, type Exercise } from '../../domain/exercises';
+import { diplomaUnlockedBy } from '../../domain/diplomas';
 import { addPractice, applyAnswer, completeLesson, type CompletionReward } from '../../domain/progress';
 import { createRng } from '../../domain/rng';
 import { buildLessonSession, buildReviewSession, scoreSession, type LessonOutcome } from '../../domain/session';
@@ -34,7 +35,7 @@ export function Seance({ kind, lessonN }: { kind: 'lecon' | 'revision'; lessonN:
   const [results, setResults] = useState<{ scored: boolean; firstTry: boolean }[]>([]);
   const [retried, setRetried] = useState<ReadonlySet<number>>(new Set());
   const [cheer, setCheer] = useState<string | null>(null);
-  const [end, setEnd] = useState<{ outcome: LessonOutcome; reward: CompletionReward | null } | null>(null);
+  const [end, setEnd] = useState<{ outcome: LessonOutcome; reward: CompletionReward | null; diploma: WorldId | null } | null>(null);
   const current = queue[index];
 
   const finish = (all: { scored: boolean; firstTry: boolean }[], p: typeof profile): void => {
@@ -42,13 +43,15 @@ export function Seance({ kind, lessonN }: { kind: 'lecon' | 'revision'; lessonN:
     const seconds = Math.min(1800, (Date.now() - started.current) / 1000);
     let next = addPractice(p, today(), seconds);
     let reward: CompletionReward | null = null;
+    let diploma: WorldId | null = null;
     if (kind === 'lecon') {
       reward = completeLesson(next, LESSONS[lessonN - 1]!, outcome, today());
+      diploma = diplomaUnlockedBy(next, reward.profile);
       next = reward.profile;
     }
     setProfile(next);
     playSfx('fanfare');
-    setEnd({ outcome, reward });
+    setEnd({ outcome, reward, diploma });
   };
 
   const onDone = (firstTry: boolean): void => {
@@ -84,7 +87,7 @@ export function Seance({ kind, lessonN }: { kind: 'lecon' | 'revision'; lessonN:
   };
 
   if (end) {
-    return <Bilan kind={kind} lessonN={lessonN} outcome={end.outcome} reward={end.reward} />;
+    return <Bilan kind={kind} lessonN={lessonN} outcome={end.outcome} reward={end.reward} diploma={end.diploma} />;
   }
   const progress = queue.length === 0 ? 0 : index / queue.length;
   return (

@@ -9,6 +9,8 @@ export interface SpeechOptions {
   readonly sound?: boolean;
 }
 
+import { EMPTY_BANK, htmlAudioPlayer, type ClipBank, type ClipPlayer } from './clips';
+
 export interface Speaker {
   say(text: string, opts?: SpeechOptions): Promise<void>;
   cancel(): void;
@@ -16,6 +18,10 @@ export interface Speaker {
   voices(): SpeechSynthesisVoice[];
   setVoice(uri: string | null): void;
   setRate(rate: number): void;
+  /** Voix enregistrée : les phrases présentes sont jouées à la place de la synthèse. */
+  setClips(bank: ClipBank): void;
+  /** Nombre de phrases enregistrées disponibles. */
+  readonly recorded: number;
   /** Dernier texte prononcé (affiché en sous-titre). */
   onSpeak(listener: (text: string) => void): () => void;
 }
@@ -52,8 +58,13 @@ export function pickVoice(
   return bestScore >= 0 ? best : null;
 }
 
-export function createSpeaker(synth: SpeechSynthesis | undefined = globalThis.speechSynthesis): Speaker {
+export function createSpeaker(
+  synth: SpeechSynthesis | undefined = globalThis.speechSynthesis,
+  player: ClipPlayer = htmlAudioPlayer,
+): Speaker {
   const listeners = new Set<(t: string) => void>();
+  let clips: ClipBank = EMPTY_BANK;
+  let playing: { stop(): void } | null = null;
   let preferred: string | null = null;
   let rate = 0.85;
   let chain: Promise<void> = Promise.resolve();
@@ -67,9 +78,22 @@ export function createSpeaker(synth: SpeechSynthesis | undefined = globalThis.sp
     }
   };
 
-  const speakNow = (text: string, opts: SpeechOptions): Promise<void> =>
-    new Promise((resolve) => {
+  const speakNow = async (text: string, opts: SpeechOptions): Promise<void> => {
+    const url = clips.url(text);
+    if (url) {
       listeners.forEach((l) => l(text));
+      const playback = player(url, opts.rate ?? rate);
+      playing = playback;
+      const ok = await playback.done;
+      if (playing === playback) playing = null;
+      if (ok) return;
+    }
+    return synthesize(text, opts, url === undefined);
+  };
+
+  const synthesize = (text: string, opts: SpeechOptions, notify: boolean): Promise<void> =>
+    new Promise((resolve) => {
+      if (notify) listeners.forEach((l) => l(text));
       if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
         // Sans voix : on laisse le temps de lire le sous-titre.
         setTimeout(resolve, Math.min(1800, 400 + text.length * 60));
@@ -96,7 +120,13 @@ export function createSpeaker(synth: SpeechSynthesis | undefined = globalThis.sp
 
   return {
     get available() {
-      return voices().length > 0;
+      return clips.size > 0 || voices().length > 0;
+    },
+    get recorded() {
+      return clips.size;
+    },
+    setClips(bank) {
+      clips = bank;
     },
     voices,
     setVoice(uri) {
@@ -113,6 +143,8 @@ export function createSpeaker(synth: SpeechSynthesis | undefined = globalThis.sp
     cancel() {
       generation++;
       chain = Promise.resolve();
+      playing?.stop();
+      playing = null;
       try {
         synth?.cancel();
       } catch {

@@ -8,16 +8,25 @@ import { useApp } from '../../app/context';
 import { lastCompleted } from '../../domain/progress';
 import { AVATARS, newProfile, type AvatarId } from '../../save/schema';
 import { Bouton, BoutonRond, Etoiles, Illus } from '../components/kit';
+import { PremiereSyllabe } from './PremiereSyllabe';
 
 export function Accueil(): JSX.Element {
   const { state, dispatch, go, today, speaker } = useApp();
   const profiles = state.save.profiles;
   const [creating, setCreating] = useState(profiles.length === 0);
+  const [intro, setIntro] = useState(profiles.length === 0);
   useEffect(() => {
     if (profiles.length > 0) void speaker.say('Bonjour ! Qui lit aujourd’hui ?');
     return () => speaker.cancel();
   }, []);
 
+  if (intro) {
+    return (
+      <main class="ecran accueil accueil--intro" data-testid="accueil">
+        <PremiereSyllabe onDone={() => setIntro(false)} />
+      </main>
+    );
+  }
   return (
     <main class="ecran accueil" data-testid="accueil">
       <div class="accueil__coin">

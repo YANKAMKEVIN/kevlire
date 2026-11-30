@@ -2,6 +2,7 @@
  * État global de l'appli : sauvegarde + navigation, via un réducteur pur.
  */
 import type { Profile, SaveData } from '../save/schema';
+import type { WorldId } from '../content/lessons';
 
 export type Route =
   | { readonly name: 'accueil' }
@@ -10,6 +11,7 @@ export type Route =
   | { readonly name: 'bibliotheque' }
   | { readonly name: 'histoire'; readonly id: string }
   | { readonly name: 'album' }
+  | { readonly name: 'diplomes'; readonly open?: WorldId }
   | { readonly name: 'parent' };
 
 export interface AppState {

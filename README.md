@@ -22,6 +22,19 @@ pour les enfants de 4 à 7 ans. Appli web installable (PWA), hors connexion, san
 - **Direction artistique « papier découpé »** : 94 illustrations, la mascotte en 6 poses, 10 décors, tout en SVG
   écrit à la main (voir `docs/DIRECTION-ARTISTIQUE.md`).
 
+## La première minute, et ce qu’on a envie de montrer
+
+- **Première syllabe dès l’ouverture** : avant tout formulaire, l’enfant touche « m » puis « a », Plume les
+  assemble, et il lit « ma » lui-même. Le prénom vient après.
+- **Bilan de la semaine** (espace parents, premier onglet) : minutes et tendance, jours à l’objectif, leçons
+  travaillées, sons maîtrisés et à revoir, un conseil concret, et « Envoyer le bilan » (feuille de partage du
+  téléphone, ou copie).
+- **Diplômes** : un par monde terminé, dessiné à la volée (PNG 1080 × 1350 au prénom de l’enfant, sons appris,
+  mention), à partager en un geste ou à enregistrer. Accessibles depuis l’album et la fin de séance.
+- **Voix enregistrée** : déposer des fichiers audio dans `public/voix/` (noms donnés par
+  `docs/VOIX-A-ENREGISTRER.md`) remplace la synthèse phrase par phrase ; le reste garde la synthèse.
+  `npm run voix:liste` régénère la liste, le manifeste est produit à chaque build.
+
 ## Technique
 
 - Preact + TypeScript strict, Vite, PWA (Workbox) ; aucune dépendance d'exécution hormis Preact et les polices.
