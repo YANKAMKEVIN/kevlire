@@ -6,6 +6,9 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { setSfxEnabled } from '../audio/sfx';
 import { loadClipBank } from '../audio/clips';
 import { createSpeaker, type Speaker } from '../audio/speech';
+import { htmlAudioPlayer } from '../audio/clips';
+import { brancherNatif } from '../native/natif';
+import { voixDuTelephone } from '../native/voix';
 import { dayNumber } from '../domain/mastery';
 import { persist, type KeyValueStore, type LoadResult } from '../save/storage';
 import { Accueil } from '../ui/screens/Accueil';
@@ -22,7 +25,7 @@ const CHILD_ROUTES: ReadonlySet<Route['name']> = new Set(['carte', 'seance', 'bi
 
 export function App({ store, initial, speaker: injected }: { store: KeyValueStore; initial: LoadResult; speaker?: Speaker }): JSX.Element {
   const [state, dispatch] = useReducer(reducer, null, (): AppState => ({ save: initial.save, route: { name: 'accueil' } }));
-  const speaker = useMemo(() => injected ?? createSpeaker(), []);
+  const speaker = useMemo(() => injected ?? createSpeaker(globalThis.speechSynthesis, htmlAudioPlayer, voixDuTelephone()), []);
   const [subtitle, setSubtitle] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(initial.recovered ? 'La dernière sauvegarde était abîmée : la copie de secours a été restaurée.' : null);
   const profile = activeProfile(state.save);
@@ -90,6 +93,20 @@ export function App({ store, initial, speaker: injected }: { store: KeyValueStor
       },
     }),
     [state],
+  );
+
+  // Appli Android : bouton retour du téléphone et mise en arrière-plan.
+  const live = useRef(ctx);
+  live.current = ctx;
+  useEffect(
+    () =>
+      brancherNatif({
+        route: () => live.current.state.route,
+        aUnProfil: () => activeProfile(live.current.state.save) !== null,
+        go: (r) => live.current.go(r),
+        pause: () => live.current.speaker.cancel(),
+      }),
+    [],
   );
 
   const route: Route = CHILD_ROUTES.has(state.route.name) && !profile ? { name: 'accueil' } : state.route;

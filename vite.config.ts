@@ -1,9 +1,13 @@
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
+  define: { __VERSION__: JSON.stringify(version) },
   plugins: [
     preact(),
     VitePWA({
@@ -35,7 +39,7 @@ export default defineConfig({
   build: { target: 'es2020', cssCodeSplit: true, assetsInlineLimit: 0 },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'mobile/**/*.test.ts'],
     coverage: { reporter: ['text', 'html'] },
   },
 });

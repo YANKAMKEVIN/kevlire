@@ -1,0 +1,218 @@
+name: Android
+
+# Construit l'APK de Plume, le teste sur un vrai Android (émulateur) puis,
+# à chaque fusion dans main, le publie sur la page Releases du dépôt :
+# https://github.com/yankamkevin/kevlire/releases/latest/download/plume.apk
+# et envoie l'AAB signé en piste interne Google Play (docs/google-play.md).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Construction de l'APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      version_code: ${{ steps.v.outputs.version_code }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci --no-audit --no-fund
+      - name: Fichiers de l'appli -> projet Android
+        run: npm run mobile:sync
+      - name: Clé de signature (secrets du dépôt, voir mobile/creer-cle.sh)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kevin.keystore"
+            echo "KEV_KEYSTORE=$RUNNER_TEMP/kevin.keystore" >> "$GITHUB_ENV"
+            echo "Signature : clé de Kevin (les mises à jour s'installent par-dessus)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Secret ANDROID_KEYSTORE_BASE64 absent : APK signé avec une clé de debug jetable (installable, mais chaque nouvel APK demandera de désinstaller l'ancien). Voir mobile/creer-cle.sh."
+            echo "Signature : clé de debug jetable (secret ANDROID_KEYSTORE_BASE64 absent)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Gradle (debug pour les tests, APK et AAB release signés)
+        working-directory: android
+        env:
+          KEV_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
+      - name: Contrôle de l'APK (paquet, version, signature)
+        id: v
+        run: |
+          V=$(node -p "require('./package.json').version")
+          ID=$(node -p "require('./capacitor.config.json').appId")
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$BT/aapt2" dump badging "$APK" | tee badging.txt | head -3
+          grep -q "package: name='$ID'" badging.txt
+          grep -q "versionName='$V'" badging.txt
+          "$BT/apksigner" verify --print-certs "$APK" | tee signature.txt
+          if [ -n "${KEV_KEYSTORE:-}" ]; then grep -q "CN=Kevin Creations" signature.txt; fi
+          mkdir -p apk && cp "$APK" apk/plume.apk && cp android/app/build/outputs/apk/debug/app-debug.apk apk/plume-debug.apk
+          echo "Taille de l'APK : $(du -h apk/plume.apk | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          # Appli pour enfants (programme Familles) : jamais d'identifiant publicitaire ; achat Google Play seul.
+          "$BT/aapt2" dump permissions "$APK" | tee permissions.txt
+          if grep -q 'AD_ID' permissions.txt; then echo "::error::Permission AD_ID présente : interdite pour une appli d'enfants."; exit 1; fi
+          grep -q 'com.android.vending.BILLING' permissions.txt
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify -verbose -certs "$AAB" > aab-signature.txt
+          if [ -n "${KEV_KEYSTORE:-}" ]; then grep -q "CN=Kevin Creations" aab-signature.txt; fi
+          cp "$AAB" apk/plume.aab
+          echo "Taille de l'AAB (Google Play) : $(du -h apk/plume.aab | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "version_code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" badging.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plume-apk
+          path: apk/plume.apk
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plume-aab
+          path: apk/plume.aab
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plume-debug-apk
+          path: apk/plume-debug.apk
+          retention-days: 7
+
+  emulateur:
+    name: Parcours complet sur Android (émulateur)
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: plume-debug-apk
+      - name: Accélération matérielle (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Démarrage de l'émulateur et parcours
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          # Mémoire large : à 4 Go, les services Google mouraient faute de mémoire et Android tuait
+          # l'appli avec eux (« depends on provider …FontsProvider in dying proc »).
+          ram-size: 6144M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: npm run mobile:test -- plume-debug.apk
+      - name: Captures et journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-android
+          path: e2e/out/
+          retention-days: 7
+
+  publier:
+    name: Publication de l'APK (Releases)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [apk, emulateur]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: plume-apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: plume-aab
+      - name: Release « android-vX.Y.Z »
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.apk.outputs.version }}
+        run: |
+          TAG="android-v$V"
+          NOTES="Plume $V pour Android. Sur le téléphone : ouvrir ce lien, télécharger plume.apk, puis l'ouvrir et autoriser l'installation."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" plume.apk plume.aab --clobber
+          else
+            gh release create "$TAG" plume.apk plume.aab --target "$GITHUB_SHA" --title "Plume $V (Android)" --notes "$NOTES" --latest
+          fi
+
+  google-play:
+    name: Google Play (piste interne)
+    # Fusion dans main, ou « Run workflow » sur main (renvoi à la main).
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [apk, emulateur]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: google-play
+      cancel-in-progress: false
+    steps:
+      - name: Compte de service présent ?
+        id: cle
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::notice::Secret PLAY_SERVICE_ACCOUNT_JSON absent : pas d'envoi sur Google Play (voir docs/google-play.md)."
+            echo "Google Play : rien envoyé (secret PLAY_SERVICE_ACCOUNT_JSON absent)." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::L'AAB n'est pas signé avec la clé de Kevin (secret ANDROID_KEYSTORE_BASE64 absent) : Google Play le refuserait."
+            exit 1
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.cle.outputs.ok == 'true'
+      - uses: ruby/setup-ruby@v1
+        if: steps.cle.outputs.ok == 'true'
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - uses: actions/download-artifact@v4
+        if: steps.cle.outputs.ok == 'true'
+        with:
+          name: plume-aab
+      - name: Fiche du Store conforme
+        if: steps.cle.outputs.ok == 'true'
+        run: node mobile/play-fiche.mjs fastlane/metadata/android "${{ needs.apk.outputs.version_code }}"
+      - name: Envoi en piste interne (fastlane supply)
+        if: steps.cle.outputs.ok == 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        run: |
+          bundle exec fastlane interne aab:plume.aab version_code:${{ needs.apk.outputs.version_code }}
+          echo "Google Play : versionCode ${{ needs.apk.outputs.version_code }} (version ${{ needs.apk.outputs.version }}) traité pour la piste interne." >> "$GITHUB_STEP_SUMMARY"
