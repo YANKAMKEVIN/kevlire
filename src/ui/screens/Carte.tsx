@@ -8,6 +8,7 @@ import { sceneUrl } from '../../app/assets';
 import { useApp, useProfile } from '../../app/context';
 import { grapheme } from '../../content/graphemes';
 import { LESSONS, WORLDS } from '../../content/lessons';
+import { FREE_LESSONS, hasFullVersion, needsFullVersion } from '../../domain/access';
 import { dueItems } from '../../domain/mastery';
 import { lastCompleted, minutesOn, storiesAvailable, streak, suggestsReview, unlockedUpTo } from '../../domain/progress';
 import { BoutonRond, Etoiles, Illus, Plume } from '../components/kit';
@@ -33,7 +34,7 @@ function pathD(count: number, width: number): string {
 }
 
 export function Carte(): JSX.Element {
-  const { go, today, speaker } = useApp();
+  const { go, today, speaker, state } = useApp();
   const [profile] = useProfile();
   const unlocked = unlockedUpTo(profile);
   const done = lastCompleted(profile);
@@ -41,6 +42,11 @@ export function Carte(): JSX.Element {
   const review = done >= 2 && (suggestsReview(profile) || dueItems(profile.mastery, today()).length >= 6);
   const height = nodePosition(LESSONS.length - 1).y + 200;
   const W = 400;
+  const full = hasFullVersion(state.save);
+  const askGrownUp = (): void => {
+    void speaker.say('La suite de l’aventure est dans la version complète. Demande à un grand !');
+    go({ name: 'parent', tab: 'complet' });
+  };
 
   useEffect(() => {
     currentRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
@@ -86,11 +92,18 @@ export function Carte(): JSX.Element {
               </div>
             );
           })}
+          {!full && FREE_LESSONS < LESSONS.length && (
+            <button type="button" class="carte__porte" style={{ top: `${(nodePosition(FREE_LESSONS - 1).y + nodePosition(FREE_LESSONS).y) / 2}px` }} onClick={askGrownUp} data-testid="porte-complet">
+              <Icon name="etoile" size={22} />
+              <span>La suite : version complète</span>
+            </button>
+          )}
           {LESSONS.map((l, i) => {
             const pos = nodePosition(i);
             const rec = profile.lessons[l.id];
-            const locked = l.n > unlocked;
-            const isCurrent = l.n === unlocked && !rec;
+            const paid = needsFullVersion(state.save, profile, l);
+            const locked = l.n > unlocked && !paid;
+            const isCurrent = l.n === unlocked && !rec && !paid;
             const world = WORLDS.find((w) => w.id === l.world)!;
             return (
               <div key={l.id} class="etape-wrap" style={{ left: `${pos.x}%`, top: `${pos.y}px` }}>
@@ -98,14 +111,14 @@ export function Carte(): JSX.Element {
                 <button
                   ref={l.n === unlocked ? currentRef : null}
                   type="button"
-                  class={`etape${locked ? ' etape--verrou' : ''}${rec ? ' etape--faite' : ''}${isCurrent ? ' etape--courante' : ''}`}
+                  class={`etape${locked ? ' etape--verrou' : ''}${paid ? ' etape--complet' : ''}${rec ? ' etape--faite' : ''}${isCurrent ? ' etape--courante' : ''}`}
                   style={{ '--c': world.color } as JSX.CSSProperties}
                   disabled={locked}
                   data-testid={`etape-${l.n}`}
-                  aria-label={locked ? `Leçon ${l.n}, verrouillée` : `Leçon ${l.n} : ${l.graphemes.join(', ')}`}
-                  onClick={() => go({ name: 'seance', kind: 'lecon', lesson: l.n })}
+                  aria-label={paid ? `Leçon ${l.n}, dans la version complète` : locked ? `Leçon ${l.n}, verrouillée` : `Leçon ${l.n} : ${l.graphemes.join(', ')}`}
+                  onClick={() => (paid ? askGrownUp() : go({ name: 'seance', kind: 'lecon', lesson: l.n }))}
                 >
-                  {locked ? <Icon name="cadenas" size={30} /> : <span class="lettre">{l.graphemes.map((g) => grapheme(g).display).join(' ')}</span>}
+                  {paid ? <Icon name="etoile" size={30} /> : locked ? <Icon name="cadenas" size={30} /> : <span class="lettre">{l.graphemes.map((g) => grapheme(g).display).join(' ')}</span>}
                 </button>
                 {rec && <Etoiles n={rec.bestStars} size={18} />}
               </div>

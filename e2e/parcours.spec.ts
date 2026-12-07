@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answerCurrent, openWithSave, playWholeSession, seedSave } from './helpers';
+import { answerCurrent, openWithSave, passGate, playWholeSession, seedSave, testCode } from './helpers';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -165,4 +165,83 @@ test('toutes les leçons sont jouables d’un bout à l’autre', async ({ page 
   await expect(page.locator('.emplacement--plein')).toHaveCount(30);
   await page.getByTestId('bouton-diplomes').click();
   for (const w of ['prairie', 'foret', 'riviere', 'montagne', 'ciel']) await expect(page.getByTestId(`diplome-${w}`)).toBeEnabled();
+});
+
+test('version gratuite : la suite du chemin renvoie vers les parents, pas vers une leçon', async ({ page }) => {
+  await openWithSave(page, seedSave(8, {}, { full: false }));
+  await page.getByTestId('lecteur').click();
+  // Les leçons offertes restent jouables, la 9 est réservée à la version complète.
+  await expect(page.getByTestId('etape-8')).toBeEnabled();
+  await expect(page.getByTestId('etape-9')).toHaveAttribute('aria-label', /version complète/);
+  await expect(page.getByTestId('porte-complet')).toBeVisible();
+  await page.getByTestId('etape-9').click();
+  // Un enfant tombe sur la barrière parentale, jamais sur un bouton d'achat.
+  await expect(page.getByTestId('barriere')).toBeVisible();
+  await expect(page.getByTestId('acheter')).toHaveCount(0);
+  await passGate(page);
+  await expect(page.getByTestId('complet')).toBeVisible();
+  await expect(page.getByTestId('prix')).toContainText('14,99 €');
+  // L'histoire de la leçon 7 est offerte, les suivantes non.
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.getByTestId('lecteur').click();
+  await page.getByTestId('bouton-histoires').click();
+  await expect(page.getByTestId('livre-lili-a-lu')).toBeEnabled();
+  await expect(page.locator('.livre--ferme').first()).toContainText('Version complète');
+});
+
+test('acheter puis activer un code débloque tout, et l’achat survit au rechargement', async ({ page, context }) => {
+  // Semée une seule fois : le rechargement doit relire ce que l'appli a enregistré.
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem('plume.save')) localStorage.setItem('plume.save', s);
+  }, seedSave(8, {}, { full: false }));
+  await page.goto('/?e2e=1');
+  await page.getByTestId('lecteur').click();
+  await page.getByTestId('porte-complet').click();
+  await passGate(page);
+  // Le bouton d'achat ouvre la page de paiement dans un autre onglet.
+  await context.route('https://exemple.test/**', (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Paiement</h1>' }));
+  const popup = context.waitForEvent('page');
+  await page.getByTestId('acheter').click();
+  expect((await popup).url()).toBe('https://exemple.test/acheter-plume');
+  await expect(page.getByTestId('complet-message')).toContainText('code');
+  // Un code faux est refusé avec une explication.
+  const code = await testCode(1234);
+  await page.getByTestId('champ-code').fill(code.replace(/.$/, code.endsWith('A') ? 'B' : 'A'));
+  await page.getByTestId('activer-code').click();
+  await expect(page.getByTestId('complet-message')).toHaveAttribute('role', 'alert');
+  await expect(page.getByTestId('complet')).toBeVisible();
+  // Le bon code, recopié en minuscules et sans tirets, est accepté.
+  await page.getByTestId('champ-code').fill(code.toLowerCase().replace(/-/g, ' '));
+  await page.getByTestId('activer-code').click();
+  await expect(page.getByTestId('complet-acquis')).toBeVisible();
+  await expect(page.getByTestId('code-acquis')).toHaveText(code);
+  // Après rechargement, la leçon 9 se joue.
+  await page.waitForTimeout(400);
+  await page.reload();
+  await page.getByTestId('lecteur').click();
+  await expect(page.getByTestId('porte-complet')).toHaveCount(0);
+  await page.getByTestId('etape-9').click();
+  await expect(page.getByTestId('seance')).toBeVisible();
+});
+
+test('le lien reçu après l’achat débloque l’appli à l’ouverture', async ({ page }) => {
+  const code = await testCode(77);
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem('plume.save')) localStorage.setItem('plume.save', s);
+  }, seedSave(8, {}, { full: false }));
+  await page.goto(`/?e2e=1#code=${code}`);
+  await expect(page.getByRole('alert')).toContainText('Version complète débloquée');
+  expect(new URL(page.url()).hash).toBe('');
+  await page.getByTestId('lecteur').click();
+  await expect(page.getByTestId('porte-complet')).toHaveCount(0);
+  await page.getByTestId('etape-9').click();
+  await expect(page.getByTestId('seance')).toBeVisible();
+});
+
+test('un lien avec un code invalide ne débloque rien', async ({ page }) => {
+  await page.addInitScript((s) => localStorage.setItem('plume.save', s), seedSave(8, {}, { full: false }));
+  await page.goto('/?e2e=1#code=PLUME-AAAAA-BBBBB');
+  await expect(page.getByRole('alert')).toContainText('pas valable');
+  await page.getByTestId('lecteur').click();
+  await expect(page.getByTestId('porte-complet')).toBeVisible();
 });

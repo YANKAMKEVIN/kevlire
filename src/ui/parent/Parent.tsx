@@ -2,30 +2,38 @@
  * Espace parents : protégé par une barrière, avec progrès, réglages et données.
  */
 import type { JSX } from 'preact';
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useApp } from '../../app/context';
 import { createRng } from '../../domain/rng';
 import { Bouton, EnTete } from '../components/kit';
+import { hasFullVersion } from '../../domain/access';
 import { BilanSemaine } from './BilanSemaine';
+import { Complet } from './Complet';
 import { Donnees } from './Donnees';
 import { checkGate, makeGate } from './gate';
 import { Methode } from './Methode';
 import { Progres } from './Progres';
 import { Reglages } from './Reglages';
 
-type Onglet = 'semaine' | 'progres' | 'reglages' | 'donnees' | 'methode';
+type Onglet = 'semaine' | 'progres' | 'complet' | 'reglages' | 'donnees' | 'methode';
 const ONGLETS: readonly [Onglet, string][] = [
   ['semaine', 'Cette semaine'],
   ['progres', 'Progrès'],
+  ['complet', 'Version complète'],
   ['reglages', 'Réglages'],
   ['donnees', 'Lecteurs et données'],
   ['methode', 'La méthode'],
 ];
 
-export function Parent(): JSX.Element {
-  const { go } = useApp();
+export function Parent({ tab: initial }: { tab?: 'complet' | undefined }): JSX.Element {
+  const { go, state } = useApp();
   const [ok, setOk] = useState(false);
-  const [tab, setTab] = useState<Onglet>('semaine');
+  const [tab, setTab] = useState<Onglet>(initial ?? 'semaine');
+  const complete = hasFullVersion(state.save);
+  // Sur téléphone la rangée d'onglets défile : l'onglet ouvert doit rester visible.
+  useEffect(() => {
+    if (ok) document.querySelector('.onglet--actif')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [ok, tab]);
   const back = (): void => go({ name: 'accueil' });
   if (!ok) return <Barriere onOk={() => setOk(true)} onBack={back} />;
   return (
@@ -33,7 +41,7 @@ export function Parent(): JSX.Element {
       <EnTete titre="Espace parents" onRetour={back} />
       <nav class="onglets" role="tablist">
         {ONGLETS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} class={`onglet${tab === id ? ' onglet--actif' : ''}`} data-testid={`onglet-${id}`} onClick={() => setTab(id)}>
+          <button key={id} type="button" role="tab" aria-selected={tab === id} class={`onglet${tab === id ? ' onglet--actif' : ''}${id === 'complet' && !complete ? ' onglet--offre' : ''}`} data-testid={`onglet-${id}`} onClick={() => setTab(id)}>
             {label}
           </button>
         ))}
@@ -41,6 +49,7 @@ export function Parent(): JSX.Element {
       <section class="parent__corps" role="tabpanel">
         {tab === 'semaine' && <BilanSemaine />}
         {tab === 'progres' && <Progres />}
+        {tab === 'complet' && <Complet />}
         {tab === 'reglages' && <Reglages />}
         {tab === 'donnees' && <Donnees />}
         {tab === 'methode' && <Methode />}

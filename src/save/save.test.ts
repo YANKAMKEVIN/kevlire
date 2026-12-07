@@ -104,6 +104,17 @@ describe('migrations', () => {
     expect(out?.profiles[0]?.lessons.L02?.bestStars).toBe(3);
     expect(out?.activeId).toBe('p1');
   });
+  it('migre la v2 : la progression est gardée, sans version complète', () => {
+    const v2 = { version: 2, activeId: 'a', voiceURI: 'v', profiles: [{ id: 'a', name: 'Léa', lessons: { L09: { bestStars: 2, times: 1, lastDay: 4 } } }] };
+    const out = validateSave(migrate(v2))!;
+    expect(out.version).toBe(SAVE_VERSION);
+    expect(out.licence).toBeNull();
+    expect(out.voiceURI).toBe('v');
+    expect(out.profiles[0]?.lessons.L09?.bestStars).toBe(2);
+  });
+  it('enchaîne v1 → v3', () => {
+    expect(validateSave(migrate({ version: 1, name: 'Zoé' }))?.licence).toBeNull();
+  });
   it('accepte une sauvegarde sans numéro de version comme v1', () => {
     expect(validateSave(migrate({ name: 'Al' }))?.profiles[0]?.name).toBe('Al');
   });
@@ -147,6 +158,20 @@ describe('validation réparatrice', () => {
     expect(p.settings).toEqual({ speechRate: 1.2, letterStyle: 'script', sfx: true, dailyGoal: 30, greyMute: true });
     expect(v.activeId).toBe('a');
     expect(v.voiceURI).toBeNull();
+  });
+  it('garde une licence bien formée et écarte le reste', () => {
+    const code = `PLUME${'-ABCDE'.repeat(22)}-G`;
+    const keep = (l: unknown) => validateSave({ version: SAVE_VERSION, profiles: [], licence: l })!.licence;
+    expect(keep({ source: 'play', day: 12 })).toEqual({ source: 'play', day: 12 });
+    expect(keep({ source: 'code', code, serial: 7, day: 3 })).toEqual({ source: 'code', code, serial: 7, day: 3 });
+    expect(keep({ source: 'play', day: -4 })).toEqual({ source: 'play', day: 0 });
+    for (const bad of [undefined, null, true, 'oui', {}, { source: 'cadeau' }, { source: 'code', code: 'PLUME-ABC' }, { source: 'code', code: 42 }, { source: 'code', code: code.toLowerCase() }]) {
+      expect(keep(bad)).toBeNull();
+    }
+  });
+  it('la licence survit à l’enregistrement et à la relecture', () => {
+    const save = { ...sampleSave(), licence: { source: 'play', day: 9 } as const };
+    expect(decode(serialize(save))?.licence).toEqual({ source: 'play', day: 9 });
   });
   it('refuse ce qui n’est pas une sauvegarde', () => {
     expect(validateSave(null)).toBeNull();

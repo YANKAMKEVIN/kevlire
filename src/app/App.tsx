@@ -6,8 +6,13 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { setSfxEnabled } from '../audio/sfx';
 import { loadClipBank } from '../audio/clips';
 import { createSpeaker, type Speaker } from '../audio/speech';
+import { LESSONS } from '../content/lessons';
+import { needsFullVersion } from '../domain/access';
 import { dayNumber } from '../domain/mastery';
+import { codeFromHash, verifyCode } from '../licence/code';
+import { PUBLIC_KEY } from '../licence/publicKey';
 import { persist, type KeyValueStore, type LoadResult } from '../save/storage';
+import { createShop, type Shop } from '../shop/shop';
 import { Accueil } from '../ui/screens/Accueil';
 import { Album } from '../ui/screens/Album';
 import { Carte } from '../ui/screens/Carte';
@@ -20,9 +25,10 @@ import { activeProfile, reducer, type AppState, type Route } from './state';
 
 const CHILD_ROUTES: ReadonlySet<Route['name']> = new Set(['carte', 'seance', 'bibliotheque', 'histoire', 'album', 'diplomes']);
 
-export function App({ store, initial, speaker: injected }: { store: KeyValueStore; initial: LoadResult; speaker?: Speaker }): JSX.Element {
+export function App({ store, initial, speaker: injected, shop: injectedShop }: { store: KeyValueStore; initial: LoadResult; speaker?: Speaker; shop?: Shop }): JSX.Element {
   const [state, dispatch] = useReducer(reducer, null, (): AppState => ({ save: initial.save, route: { name: 'accueil' } }));
   const speaker = useMemo(() => injected ?? createSpeaker(), []);
+  const shop = useMemo(() => injectedShop ?? createShop(window, import.meta.env.VITE_ACHAT_URL as string | undefined, (url) => window.open(url, '_blank', 'noopener')), []);
   const [subtitle, setSubtitle] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(initial.recovered ? 'La dernière sauvegarde était abîmée : la copie de secours a été restaurée.' : null);
   const profile = activeProfile(state.save);
@@ -61,6 +67,19 @@ export function App({ store, initial, speaker: injected }: { store: KeyValueStor
     });
   }, []);
 
+  // Lien reçu après l'achat (…/#code=PLUME-…) : on active puis on nettoie l'adresse.
+  useEffect(() => {
+    const code = shop.kind === 'web' ? codeFromHash(window.location.hash) : null;
+    if (!code) return;
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    void verifyCode(code, PUBLIC_KEY).then((check) => {
+      if (check.ok) {
+        dispatch({ type: 'licence', licence: { source: 'code', code: check.code, serial: check.serial, day: dayNumber(new Date()) } });
+        setWarning('Version complète débloquée. Bonne lecture !');
+      } else setWarning('Le code de déblocage du lien n’est pas valable. Vous pouvez le coller dans l’espace parents.');
+    });
+  }, []);
+
   // Sous-titres quand aucune voix n'est disponible.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -81,6 +100,7 @@ export function App({ store, initial, speaker: injected }: { store: KeyValueStor
       state,
       dispatch,
       speaker,
+      shop,
       today: () => dayNumber(new Date()),
       go: (route: Route) => {
         speaker.cancel();
@@ -92,7 +112,7 @@ export function App({ store, initial, speaker: injected }: { store: KeyValueStor
     [state],
   );
 
-  const route: Route = CHILD_ROUTES.has(state.route.name) && !profile ? { name: 'accueil' } : state.route;
+  const route = guard(state, profile);
   return (
     <AppContext.Provider value={ctx}>
       {screen(route)}
@@ -113,6 +133,18 @@ export function App({ store, initial, speaker: injected }: { store: KeyValueStor
   );
 }
 
+/** Écarte les écrans impossibles : pas de lecteur, ou leçon réservée à la version complète. */
+function guard(state: AppState, profile: ReturnType<typeof activeProfile>): Route {
+  const route = state.route;
+  if (!CHILD_ROUTES.has(route.name)) return route;
+  if (!profile) return { name: 'accueil' };
+  if (route.name === 'seance' && route.kind === 'lecon') {
+    const l = LESSONS[route.lesson - 1];
+    if (l && needsFullVersion(state.save, profile, l)) return { name: 'carte' };
+  }
+  return route;
+}
+
 function screen(route: Route): JSX.Element {
   switch (route.name) {
     case 'accueil':
@@ -130,6 +162,6 @@ function screen(route: Route): JSX.Element {
     case 'diplomes':
       return <Diplomes key={route.open ?? 'liste'} open={route.open} />;
     case 'parent':
-      return <Parent />;
+      return <Parent key={route.tab ?? 'defaut'} tab={route.tab} />;
   }
 }

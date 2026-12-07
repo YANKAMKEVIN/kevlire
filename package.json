@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:e2e": "node scripts/build-e2e.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc",
     "lint": "eslint .",
@@ -13,7 +14,8 @@
     "e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "prebuild": "node scripts/voix-manifest.mjs",
-    "voix:liste": "vite-node scripts/voix-liste.ts"
+    "voix:liste": "vite-node scripts/voix-liste.ts",
+    "licence:codes": "vite-node scripts/licence-codes.ts --"
   },
   "author": "",
   "license": "UNLICENSED",

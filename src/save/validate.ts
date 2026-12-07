@@ -10,6 +10,7 @@ import {
   SAVE_VERSION,
   type AvatarId,
   type LessonRecord,
+  type Licence,
   type Profile,
   type ProfileSettings,
   type SaveData,
@@ -85,6 +86,20 @@ export function profile(v: unknown): Profile | null {
   };
 }
 
+/**
+ * La signature d'un code est vérifiée au moment de l'activation ; ici on ne
+ * garde qu'une licence bien formée.
+ */
+export function licence(v: unknown): Licence | null {
+  if (!isObj(v)) return null;
+  const day = int(v.day, 0, 0);
+  if (v.source === 'play') return { source: 'play', day };
+  if (v.source === 'code' && typeof v.code === 'string' && /^PLUME(-[0-9A-HJKMNP-TV-Z]{1,5}){23}$/.test(v.code)) {
+    return { source: 'code', code: v.code, serial: int(v.serial, 0, 0, 0xffffffff), day };
+  }
+  return null;
+}
+
 /** Valide une sauvegarde déjà migrée à la version courante. */
 export function validateSave(v: unknown): SaveData | null {
   if (!isObj(v) || v.version !== SAVE_VERSION || !Array.isArray(v.profiles)) return null;
@@ -103,5 +118,6 @@ export function validateSave(v: unknown): SaveData | null {
     profiles,
     activeId,
     voiceURI: typeof v.voiceURI === 'string' ? v.voiceURI.slice(0, 200) : null,
+    licence: licence(v.licence),
   };
 }
