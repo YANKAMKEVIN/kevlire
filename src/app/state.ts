@@ -1,7 +1,7 @@
 /**
  * État global de l'appli : sauvegarde + navigation, via un réducteur pur.
  */
-import type { Profile, SaveData } from '../save/schema';
+import type { Licence, Profile, SaveData } from '../save/schema';
 import type { WorldId } from '../content/lessons';
 
 export type Route =
@@ -12,7 +12,7 @@ export type Route =
   | { readonly name: 'histoire'; readonly id: string }
   | { readonly name: 'album' }
   | { readonly name: 'diplomes'; readonly open?: WorldId }
-  | { readonly name: 'parent' };
+  | { readonly name: 'parent'; readonly tab?: 'complet' };
 
 export interface AppState {
   readonly save: SaveData;
@@ -26,6 +26,7 @@ export type Action =
   | { readonly type: 'supprimer-profil'; readonly id: string }
   | { readonly type: 'choisir-profil'; readonly id: string }
   | { readonly type: 'voix'; readonly uri: string | null }
+  | { readonly type: 'licence'; readonly licence: Licence }
   | { readonly type: 'remplacer'; readonly save: SaveData };
 
 export function activeProfile(s: SaveData): Profile | null {
@@ -58,7 +59,11 @@ export function reducer(state: AppState, action: Action): AppState {
         : state;
     case 'voix':
       return { ...state, save: { ...save, voiceURI: action.uri } };
+    case 'licence':
+      // Une licence déjà acquise n'est jamais écrasée.
+      return save.licence ? state : { ...state, save: { ...save, licence: action.licence } };
     case 'remplacer':
-      return { save: action.save, route: { name: 'accueil' } };
+      // Importer une ancienne sauvegarde ne fait pas perdre l'achat fait sur cet appareil.
+      return { save: { ...action.save, licence: action.save.licence ?? save.licence }, route: { name: 'accueil' } };
   }
 }

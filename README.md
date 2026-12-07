@@ -35,6 +35,12 @@ pour les enfants de 4 à 7 ans. Appli web installable (PWA), hors connexion, san
   `docs/VOIX-A-ENREGISTRER.md`) remplace la synthèse phrase par phrase ; le reste garde la synthèse.
   `npm run voix:liste` régénère la liste, le manifeste est produit à chaque build.
 
+## Version gratuite et version complète
+
+Les 8 premières leçons sont offertes ; la suite se débloque une fois pour toutes (14,99 €) depuis
+l'espace parents, par un code vérifié hors ligne sur le web ou par un achat intégré sur Google Play.
+Tout est expliqué dans [docs/VENTE.md](docs/VENTE.md).
+
 ## Technique
 
 - Preact + TypeScript strict, Vite, PWA (Workbox) ; aucune dépendance d'exécution hormis Preact et les polices.
@@ -49,6 +55,7 @@ pour les enfants de 4 à 7 ans. Appli web installable (PWA), hors connexion, san
 npm install
 npm run dev        # développement
 npm run check      # types + lint + tests unitaires + build
+npm run build:e2e && npm run e2e   # parcours Playwright (build avec la clé de déblocage d'essai)
 npm run e2e        # parcours complet dans Chromium (tablette + mobile)
 ```
 

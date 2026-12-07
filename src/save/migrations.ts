@@ -32,6 +32,8 @@ const MIGRATIONS: Readonly<Record<number, Migration>> = {
     };
     return { version: 2, profiles: [child], activeId: 'p1', voiceURI: null };
   },
+  /** v2 → v3 : arrivée de la version complète ; personne ne l'a encore. */
+  2: (d) => ({ ...d, licence: null }),
 };
 
 export class MigrationError extends Error {}

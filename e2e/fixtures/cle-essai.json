@@ -1,0 +1,20 @@
+{
+  "attention": "Clé de TEST uniquement : elle ne débloque que les builds de test (npm run build:e2e), jamais l’appli publiée.",
+  "privee": {
+    "key_ops": [
+      "sign"
+    ],
+    "ext": true,
+    "kty": "EC",
+    "x": "tG6Ar8cMMN9YaDsVKfSigQZ_TATVbwx7Q1sSmSzoLas",
+    "y": "UgbSfSxYYNlDcyPBwXjokeUxuT9SLdBH37D1MJgUEKk",
+    "crv": "P-256",
+    "d": "7JkOZ9hSdGUPLVpfzxtmgK9To3HrkY8caQrLwyyqxic"
+  },
+  "publique": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "tG6Ar8cMMN9YaDsVKfSigQZ_TATVbwx7Q1sSmSzoLas",
+    "y": "UgbSfSxYYNlDcyPBwXjokeUxuT9SLdBH37D1MJgUEKk"
+  }
+}

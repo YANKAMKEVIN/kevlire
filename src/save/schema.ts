@@ -3,7 +3,7 @@
  */
 import type { MasteryMap } from '../domain/mastery';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** Les avatars sont des illustrations du lexique. */
 export type AvatarId = 'lapin' | 'chat' | 'ours' | 'lion' | 'tortue' | 'canard' | 'zebre' | 'dragon';
@@ -45,12 +45,19 @@ export interface Profile {
   readonly settings: ProfileSettings;
 }
 
+/** Preuve d'achat de la version complète (une par appareil, pour tous les lecteurs). */
+export type Licence =
+  | { readonly source: 'code'; readonly code: string; readonly serial: number; readonly day: number }
+  | { readonly source: 'play'; readonly day: number };
+
 export interface SaveData {
   readonly version: typeof SAVE_VERSION;
   readonly profiles: readonly Profile[];
   readonly activeId: string | null;
   /** Voix choisie par le parent (identifiant navigateur). */
   readonly voiceURI: string | null;
+  /** Version complète débloquée, ou null pour la version gratuite. */
+  readonly licence: Licence | null;
 }
 
 export const DEFAULT_SETTINGS: ProfileSettings = {
@@ -62,7 +69,7 @@ export const DEFAULT_SETTINGS: ProfileSettings = {
 };
 
 export function emptySave(): SaveData {
-  return { version: SAVE_VERSION, profiles: [], activeId: null, voiceURI: null };
+  return { version: SAVE_VERSION, profiles: [], activeId: null, voiceURI: null, licence: null };
 }
 
 export function newProfile(id: string, name: string, avatar: AvatarId, day: number): Profile {

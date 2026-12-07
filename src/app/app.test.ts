@@ -100,6 +100,25 @@ describe('réducteur de l’appli', () => {
     expect(activeProfile(s.save)?.name).toBe('Léana');
     expect(s.save.voiceURI).toBe('v1');
   });
+  it('débloque la version complète, une fois pour toutes', () => {
+    let s = reducer(base, { type: 'licence', licence: { source: 'play', day: 5 } });
+    expect(s.save.licence).toEqual({ source: 'play', day: 5 });
+    const again = reducer(s, { type: 'licence', licence: { source: 'play', day: 9 } });
+    expect(again).toBe(s);
+    s = reducer(s, { type: 'ajouter-profil', profile: lea });
+    s = reducer(s, { type: 'supprimer-profil', id: 'a' });
+    expect(s.save.licence).toEqual({ source: 'play', day: 5 });
+  });
+  it('importer une sauvegarde gratuite ne fait pas perdre l’achat', () => {
+    const paid = reducer(base, { type: 'licence', licence: { source: 'play', day: 5 } });
+    const s = reducer(paid, { type: 'remplacer', save: { ...emptySave(), profiles: [lea], activeId: 'a' } });
+    expect(s.save.licence).toEqual({ source: 'play', day: 5 });
+    expect(s.save.profiles).toHaveLength(1);
+  });
+  it('importer une sauvegarde déjà débloquée apporte sa licence', () => {
+    const s = reducer(base, { type: 'remplacer', save: { ...emptySave(), licence: { source: 'play', day: 2 } } });
+    expect(s.save.licence).toEqual({ source: 'play', day: 2 });
+  });
   it('remplace la sauvegarde (import) et revient à l’accueil', () => {
     const s = reducer({ ...base, route: { name: 'parent' } }, { type: 'remplacer', save: { ...emptySave(), profiles: [lea], activeId: 'a' } });
     expect(s.route.name).toBe('accueil');

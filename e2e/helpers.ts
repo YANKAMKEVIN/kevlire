@@ -1,7 +1,27 @@
 import { expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { signCode } from '../src/licence/code';
 
-/** Sauvegarde brute (format v2) avec `done` leçons terminées. */
-export function seedSave(done: number, extra: Record<string, unknown> = {}): string {
+/** Code de déblocage signé avec la clé d'essai (valable seulement sur le build de test). */
+export async function testCode(serial: number): Promise<string> {
+  const { privee } = JSON.parse(readFileSync('e2e/fixtures/cle-essai.json', 'utf8')) as { privee: JsonWebKey };
+  const key = await crypto.subtle.importKey('jwk', privee, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  return signCode(serial, key);
+}
+
+/** Passe la barrière parentale (la réponse est lue dans la page). */
+export async function passGate(page: Page): Promise<void> {
+  const answer = (await page.getByTestId('question').getAttribute('data-reponse')) ?? '';
+  for (const d of answer) await page.getByTestId(`touche-${d}`).click();
+  await page.getByTestId('valider-barriere').click();
+}
+
+
+/**
+ * Sauvegarde brute avec `done` leçons terminées. Par défaut la version complète
+ * est débloquée ; `full: false` donne la version gratuite.
+ */
+export function seedSave(done: number, extra: Record<string, unknown> = {}, { full = true }: { full?: boolean } = {}): string {
   const lessons: Record<string, unknown> = {};
   const stickers: string[] = [];
   for (let n = 1; n <= done; n++) {
@@ -10,7 +30,8 @@ export function seedSave(done: number, extra: Record<string, unknown> = {}): str
     stickers.push(id);
   }
   return JSON.stringify({
-    version: 2,
+    version: 3,
+    licence: full ? { source: 'play', day: 0 } : null,
     activeId: 'p1',
     voiceURI: null,
     profiles: [
