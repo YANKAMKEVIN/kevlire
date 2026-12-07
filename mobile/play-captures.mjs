@@ -25,7 +25,7 @@ function sauvegarde(faites) {
   ['a', 'i', 'o', 'u', 'e', 'é', 'l', 'm', 'r', 's', 'f', 'ch', 'n', 'v', 'j', 'p', 't'].slice(0, faites)
     .forEach((g, i) => (mastery[`g:${g}`] = { box: i % 5 === 3 ? 1 : 4, seen: 6, correct: i % 5 === 3 ? 2 : 6, lastDay: today - 1 }));
   return JSON.stringify({
-    version: 2, activeId: 'p1', voiceURI: null,
+    version: 3, licence: { source: 'play', day: 0 }, activeId: 'p1', voiceURI: null,
     profiles: [{ id: 'p1', name: 'Léa', avatar: 'chat', createdDay: today - 20, lessons, mastery, stickers, stories: { 'le-chat': 2 }, practice, settings: {} }],
   });
 }

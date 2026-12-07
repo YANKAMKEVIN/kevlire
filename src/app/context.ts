@@ -1,6 +1,7 @@
 import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { Speaker } from '../audio/speech';
+import type { Shop } from '../shop/shop';
 import type { Profile } from '../save/schema';
 import type { Action, AppState, Route } from './state';
 
@@ -8,6 +9,7 @@ export interface AppContextValue {
   readonly state: AppState;
   readonly dispatch: (a: Action) => void;
   readonly speaker: Speaker;
+  readonly shop: Shop;
   /** Jour courant (injectable pour les tests). */
   readonly today: () => number;
   readonly go: (r: Route) => void;

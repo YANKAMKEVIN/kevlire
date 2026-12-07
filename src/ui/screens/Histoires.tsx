@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { playSfx } from '../../audio/sfx';
 import { useApp, useProfile } from '../../app/context';
 import { STORIES, type Story } from '../../content/stories';
+import { storyNeedsFullVersion } from '../../domain/access';
 import { addPractice, lastCompleted, readStory } from '../../domain/progress';
 import { spokenText, tokenize, type Token } from '../../domain/text';
 import { Bouton, BoutonRond, Confettis, EnTete, Illus, Plume, Scene } from '../components/kit';
@@ -13,7 +14,7 @@ import { Icon } from '../components/icons';
 import { Mot } from '../components/Mot';
 
 export function Bibliotheque(): JSX.Element {
-  const { go } = useApp();
+  const { go, state } = useApp();
   const [profile] = useProfile();
   const done = lastCompleted(profile);
   return (
@@ -41,7 +42,7 @@ export function Bibliotheque(): JSX.Element {
                 {!open && (
                   <span class="livre__verrou">
                     <Icon name="cadenas" size={34} />
-                    <small>Leçon {s.lesson}</small>
+                    <small>{storyNeedsFullVersion(state.save, profile, s) ? 'Version complète' : `Leçon ${s.lesson}`}</small>
                   </span>
                 )}
                 {reads === 0 && open && <span class="livre__nouveau">Nouveau !</span>}

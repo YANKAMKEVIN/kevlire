@@ -46,7 +46,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run build
+      - run: npm run build:e2e
       - run: npx playwright test
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -75,6 +75,8 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          # Adresse de la page de paiement (variable de dépôt) ; vide = vente pas encore ouverte.
+          VITE_ACHAT_URL: ${{ vars.VITE_ACHAT_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:e2e": "node scripts/build-e2e.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc",
     "lint": "eslint .",
@@ -20,7 +21,8 @@
     "mobile:test": "node e2e/android.mjs",
     "play:images": "node mobile/play-images.mjs",
     "play:fiche": "node mobile/play-fiche.mjs",
-    "play:captures": "node mobile/play-captures.mjs"
+    "play:captures": "node mobile/play-captures.mjs",
+    "licence:codes": "vite-node scripts/licence-codes.ts --"
   },
   "author": "",
   "license": "UNLICENSED",

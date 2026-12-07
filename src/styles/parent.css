@@ -476,3 +476,137 @@
   place-items: center;
   border-radius: 14px;
 }
+
+/* Version complète */
+.onglet--offre::after {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--corail);
+  vertical-align: middle;
+}
+.complet {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 620px;
+  margin: 0 auto;
+}
+.complet__tete {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.complet__tete h3 {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+.complet__tete p {
+  margin: 0;
+  color: var(--encre-douce);
+}
+.complet__liste {
+  margin: 0;
+  padding: 18px 20px 18px 40px;
+  border-radius: var(--rayon-petit);
+  background: var(--papier);
+  box-shadow: var(--ombre-papier);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.4;
+}
+.complet__liste li::marker {
+  color: var(--menthe-fonce);
+}
+.complet__achat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  border-radius: var(--rayon);
+  background: linear-gradient(160deg, #fff1d6, var(--creme));
+  border: 2px solid var(--tournesol);
+  text-align: center;
+}
+.complet__prix {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+.complet__prix small {
+  display: block;
+  margin-top: 6px;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--encre-douce);
+}
+.complet__bientot {
+  margin: 0;
+  color: var(--encre-douce);
+}
+.complet .lien {
+  border: 0;
+  background: none;
+  padding: 8px;
+  color: var(--ciel-fonce);
+  font: inherit;
+  text-decoration: underline;
+}
+.complet__code {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.complet__code label {
+  font-weight: 700;
+}
+.complet__code textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--gris);
+  border-radius: var(--rayon-petit);
+  background: #fff;
+  color: var(--encre);
+  font: 15px/1.5 ui-monospace, 'SF Mono', Menlo, monospace;
+  resize: vertical;
+}
+.complet__code textarea:focus-visible {
+  outline: 3px solid var(--ciel-clair);
+  border-color: var(--ciel-fonce);
+}
+.complet__message {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--rayon-petit);
+  background: #e9f3ff;
+}
+.complet__message--erreur {
+  background: #ffe6e1;
+  color: #8f2415;
+}
+.complet--acquis {
+  align-items: center;
+  text-align: center;
+}
+.complet__code-garde code {
+  display: block;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--creme);
+  font-size: 13px;
+  word-break: break-all;
+  user-select: all;
+}
+.complet__tete img {
+  flex-shrink: 0;
+}
