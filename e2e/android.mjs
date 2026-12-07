@@ -116,7 +116,8 @@ try {
   // Arrière-plan (bouton accueil) : la progression est sauvegardée et l'écran retrouvé.
   await homeAndBack();
   await sleep(1500);
-  const sauve = await page.evaluate(() => { try { return !!JSON.parse(localStorage.getItem('plume.save') ?? 'null')?.profiles?.[0]?.lessons?.L01; } catch { return false; } });
+  // Sauvegarde en enveloppe { app, sum, data } (src/save/storage.ts).
+  const sauve = await page.evaluate(() => { try { const e = JSON.parse(localStorage.getItem('plume.save') ?? 'null'); return !!(e?.data ?? e)?.profiles?.[0]?.lessons?.L01; } catch { return false; } });
   if (!check(sauve && (await visible(page, 'carte')), 'après un passage en arrière-plan : leçon 1 sauvegardée, carte retrouvée')) await diag('après accueil');
 
   // Paysage (tablette ou téléphone tenu à l'horizontale)
