@@ -171,6 +171,9 @@ export const measureFps = (page) =>
       }),
   );
 
+/** Erreurs connues du script que Capacitor injecte (insets des barres système), pas de notre code. */
+export const CAPACITOR_INTERNES = [/Error injecting safe area CSS/];
+
 /** Fin du parcours : plantages natifs, erreurs JavaScript, bilan et code de sortie.
  * @param {unknown} error @param {{ attendues?: string[] }} [options] */
 export async function finish(error, { attendues = [] } = {}) {
@@ -183,7 +186,9 @@ export async function finish(error, { attendues = [] } = {}) {
   const crash = log.split('\n').filter((l) => /FATAL EXCEPTION|AndroidRuntime.*dev\.kevin|Fatal signal|Force removing ActivityRecord.*dev\.kevin.*app died/.test(l));
   check(crash.length === 0, `aucun plantage natif${crash.length ? ' : ' + crash.slice(0, 2).join(' | ') : ''}`);
   // `attendues` : erreurs provoquées exprès par le parcours (ex. appel natif refusé), à ne pas compter.
-  const jsErr = log.split('\n').filter((l) => /Capacitor\/Console/.test(l) && /\sE\s|Uncaught|TypeError|ReferenceError/.test(l) && !attendues.includes(l.trim()));
+  // CAPACITOR_INTERNES : messages du script injecté par Capacitor lui-même (pas de notre code), qui
+  // peut s'exécuter avant que la page ait un <body> au démarrage à froid ; sans effet sur l'appli.
+  const jsErr = log.split('\n').filter((l) => /Capacitor\/Console/.test(l) && /\sE\s|Uncaught|TypeError|ReferenceError/.test(l) && !attendues.includes(l.trim()) && !CAPACITOR_INTERNES.some((re) => re.test(l)));
   check(jsErr.length === 0, `aucune erreur JavaScript${jsErr.length ? ' : ' + jsErr.slice(0, 3).join(' | ') : ''}`);
   writeFileSync(`${OUT}/android-logcat.txt`, log);
   await device.close();

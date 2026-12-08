@@ -332,6 +332,15 @@
   display: flex;
   gap: 12px;
 }
+.donnees__lien {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--encre);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .bouton--fichier input {
   display: none;
 }
