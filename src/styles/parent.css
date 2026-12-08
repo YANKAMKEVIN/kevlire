@@ -569,6 +569,13 @@
   font: inherit;
   text-decoration: underline;
 }
+.complet .complet__testeur {
+  align-self: flex-start;
+  min-height: 44px;
+  font-size: 0.85rem;
+  color: var(--encre-douce);
+  text-decoration-color: transparent;
+}
 .complet__code {
   display: flex;
   flex-direction: column;

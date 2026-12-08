@@ -11,9 +11,19 @@ URL : `https://yankamkevin.github.io/kevlire/confidentialite.html`
 (source : `public/confidentialite.html`, publiée par GitHub Pages à chaque fusion sur `main`).
 Contact public : `kevin-creations-contact@googlegroups.com` (le même pour toutes les applis Kevin Creations).
 
-## Accès à l'appli
-**Toutes les fonctionnalités sont disponibles sans accès spécial** (pas de compte). La barrière
-parentale est une simple multiplication affichée à l'écran : rien à fournir à Google.
+## Accès à l'appli (« Sign in details »)
+**Oui, une partie est réservée** : la version complète est un achat intégré, et les testeurs de
+Google ne peuvent pas payer. On leur donne un **code testeur** (voir `docs/VENTE.md`) :
+- Nom : `Tester code - full version`
+- Identifiant et mot de passe : vides (pas de compte).
+- Autres informations (en anglais, à compléter avec le code, que Kevin colle lui-même) :
+
+  > No account or sign-in. Lessons 1-8, their stories and the first diploma are free. To unlock
+  > the full version without paying: on the home screen tap "Espace parents", answer the
+  > multiplication shown (parental gate), open the "Version complète" tab, tap "Accès testeur"
+  > at the bottom, paste this code and tap "Activer": PLUME-…
+
+- Cocher « les informations donnent accès à tout le contenu » : vrai une fois le code collé.
 
 ## Annonces
 **Non, mon appli ne contient pas d'annonces.**

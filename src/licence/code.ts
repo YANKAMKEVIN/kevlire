@@ -8,6 +8,17 @@
 import { decodeBase32, encodeBase32 } from './base32';
 
 export const CODE_PREFIX = 'PLUME';
+
+/**
+ * Codes testeurs : numéros de série réservés (à partir de 4 000 000 000), jamais vendus.
+ * Ce sont les seuls que la version Google Play accepte, pour l'équipe de validation de Google,
+ * qui ne peut pas payer : un code vendu sur le web ne débloque pas l'appli du Play Store.
+ */
+export const SERIE_TESTEUR_MIN = 4_000_000_000;
+
+export function estCodeTesteur(serial: number): boolean {
+  return Number.isInteger(serial) && serial >= SERIE_TESTEUR_MIN && serial <= 0xffffffff;
+}
 const FORMAT = 1;
 const PAYLOAD_BYTES = 5;
 const SIGNATURE_BYTES = 64;

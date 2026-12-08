@@ -16,6 +16,19 @@ Une leçon déjà terminée reste toujours rejouable.
 | Code source | `webShop` dans `src/shop/shop.ts` | `playShop` dans `src/shop/shop.ts` |
 
 Sur Google Play, ni lien de paiement externe ni saisie de code ne sont affichés (règle de Google).
+Seule exception : un lien discret « Accès testeur », en bas de l'écran de la version complète,
+pour l'équipe de validation de Google qui ne peut pas payer. Il n'accepte que les **codes testeurs**
+(numéros à partir de 4 000 000 000, jamais vendus) : un code acheté sur le web ne débloque pas
+l'appli du Play Store.
+
+### Code testeur pour la validation Google Play
+
+Sur ton Mac, avec la clé privée (elle ne quitte jamais ton ordinateur) :
+```bash
+npm run licence:testeur -- /chemin/prive/plume-cle-privee.json
+```
+Colle toi-même le code obtenu dans la Play Console (voir `docs/google-play-questionnaires.md`,
+« Accès à l'appli »). Il reste valable à chaque mise à jour.
 
 ### Web : ouvrir la vente
 

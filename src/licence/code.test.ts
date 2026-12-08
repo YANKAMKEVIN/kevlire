@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { decodeBase32, encodeBase32 } from './base32';
-import { CODE_PREFIX, codeFromHash, normalizeCode, signCode, verifyCode, type PublicKeyJwk } from './code';
+import { CODE_PREFIX, SERIE_TESTEUR_MIN, codeFromHash, estCodeTesteur, normalizeCode, signCode, verifyCode, type PublicKeyJwk } from './code';
 import { PRODUCTION_KEY, PUBLIC_KEY, parsePublicKey } from './publicKey';
 
 let privateKey: CryptoKey;
@@ -128,5 +128,19 @@ describe('code dans le lien', () => {
     expect(codeFromHash('')).toBeNull();
     expect(codeFromHash('#autre=1')).toBeNull();
     expect(codeFromHash('#code=%E0%A4%A')).toBeNull();
+  });
+});
+
+describe('codes testeurs (équipe de validation de Google Play)', () => {
+  it('réservés aux numéros à partir de 4 000 000 000, hors de la plage vendue', () => {
+    expect(estCodeTesteur(SERIE_TESTEUR_MIN)).toBe(true);
+    expect(estCodeTesteur(0xffffffff)).toBe(true);
+    expect(estCodeTesteur(1)).toBe(false);
+    expect(estCodeTesteur(SERIE_TESTEUR_MIN - 1)).toBe(false);
+    expect(estCodeTesteur(1.5)).toBe(false);
+  });
+  it('un code testeur signé se vérifie et garde son numéro', async () => {
+    const check = await verifyCode(await signCode(SERIE_TESTEUR_MIN + 1, privateKey), publicJwk);
+    expect(check.ok && estCodeTesteur(check.serial)).toBe(true);
   });
 });

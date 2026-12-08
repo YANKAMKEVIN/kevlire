@@ -250,3 +250,36 @@ test('un lien avec un code invalide ne débloque rien', async ({ page }) => {
   await page.getByTestId('lecteur').click();
   await expect(page.getByTestId('porte-complet')).toBeVisible();
 });
+
+test('Google Play : pas de saisie de code visible, seul un code testeur débloque', async ({ page }) => {
+  // L'appli Android fournit le pont d'achat : on le simule, l'appli passe en boutique Google Play.
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem('plume.save')) localStorage.setItem('plume.save', s);
+    const w = window as unknown as { Capacitor: unknown };
+    w.Capacitor = {
+      Plugins: {
+        PlumeAchats: {
+          prix: () => Promise.resolve({ prix: '14,99 €' }),
+          acheter: () => Promise.resolve({ achete: false }),
+          restaurer: () => Promise.resolve({ achete: false }),
+        },
+      },
+    };
+  }, seedSave(8, {}, { full: false }));
+  await page.goto('/?e2e=1');
+  await page.getByTestId('lecteur').click();
+  await page.getByTestId('porte-complet').click();
+  await passGate(page);
+  await expect(page.getByTestId('restaurer')).toBeVisible();
+  await expect(page.getByTestId('champ-code')).toHaveCount(0);
+  await page.getByTestId('acces-testeur').click();
+  // Un code vendu sur le web est valable, mais pas sur Google Play.
+  await page.getByTestId('champ-code').fill(await testCode(42));
+  await page.getByTestId('activer-code').click();
+  await expect(page.getByTestId('complet-message')).toContainText('pas un code testeur');
+  await expect(page.getByTestId('complet')).toBeVisible();
+  // Le code testeur débloque tout.
+  await page.getByTestId('champ-code').fill(await testCode(4_000_000_001));
+  await page.getByTestId('activer-code').click();
+  await expect(page.getByTestId('complet-acquis')).toBeVisible();
+});

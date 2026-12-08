@@ -22,7 +22,8 @@
     "play:images": "node mobile/play-images.mjs",
     "play:fiche": "node mobile/play-fiche.mjs",
     "play:captures": "node mobile/play-captures.mjs",
-    "licence:codes": "vite-node scripts/licence-codes.ts --"
+    "licence:codes": "vite-node scripts/licence-codes.ts --",
+    "licence:testeur": "vite-node scripts/licence-codes.ts --testeur --"
   },
   "author": "",
   "license": "UNLICENSED",

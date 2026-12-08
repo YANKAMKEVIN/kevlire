@@ -7,20 +7,24 @@ import { useEffect, useState } from 'preact/hooks';
 import { useApp } from '../../app/context';
 import { STORIES } from '../../content/stories';
 import { FREE_LESSONS, fullVersionExtras, hasFullVersion } from '../../domain/access';
-import { verifyCode } from '../../licence/code';
+import { estCodeTesteur, verifyCode } from '../../licence/code';
 import { PUBLIC_KEY } from '../../licence/publicKey';
 import { Bouton, Plume } from '../components/kit';
 
-const REFUS: Record<'format' | 'signature' | 'indisponible', string> = {
+const REFUS: Record<'format' | 'signature' | 'indisponible' | 'pas-testeur', string> = {
   format: 'Ce code est incomplet ou mal recopié. Collez-le en entier, tel que reçu.',
   signature: 'Ce code n’est pas valable pour Lire avec Plume.',
   indisponible: 'Ce navigateur ne peut pas vérifier le code. Essayez avec un navigateur à jour.',
+  'pas-testeur': 'Ce code n’est pas un code testeur. Sur Google Play, la version complète s’obtient par l’achat ci-dessus.',
 };
 
 export function Complet(): JSX.Element {
   const { state, dispatch, shop, today } = useApp();
   const [price, setPrice] = useState<string | null>(null);
   const [code, setCode] = useState('');
+  // Version Google Play : la saisie de code n'existe que pour l'équipe de validation de Google
+  // (code testeur), derrière un lien discret ; sur le web elle est toujours visible.
+  const [testeur, setTesteur] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'erreur' | 'info'; text: string } | null>(null);
   const extras = fullVersionExtras(STORIES);
@@ -75,7 +79,8 @@ export function Complet(): JSX.Element {
   const activer = (): Promise<void> =>
     run(async () => {
       const check = await verifyCode(code, PUBLIC_KEY);
-      if (check.ok) dispatch({ type: 'licence', licence: { source: 'code', code: check.code, serial: check.serial, day: today() } });
+      if (check.ok && shop.kind === 'play' && !estCodeTesteur(check.serial)) setMessage({ tone: 'erreur', text: REFUS['pas-testeur'] });
+      else if (check.ok) dispatch({ type: 'licence', licence: { source: 'code', code: check.code, serial: check.serial, day: today() } });
       else setMessage({ tone: 'erreur', text: REFUS[check.reason] });
     });
 
@@ -125,7 +130,12 @@ export function Complet(): JSX.Element {
         )}
       </div>
 
-      {shop.kind === 'web' && (
+      {shop.kind === 'play' && !testeur && (
+        <button type="button" class="lien complet__testeur" onClick={() => setTesteur(true)} data-testid="acces-testeur">
+          Accès testeur
+        </button>
+      )}
+      {(shop.kind === 'web' || testeur) && (
         <form
           class="complet__code"
           onSubmit={(e) => {
@@ -133,7 +143,7 @@ export function Complet(): JSX.Element {
             void activer();
           }}
         >
-          <label for="code-plume">J’ai un code de déblocage</label>
+          <label for="code-plume">{shop.kind === 'play' ? 'Code testeur' : 'J’ai un code de déblocage'}</label>
           <textarea
             id="code-plume"
             rows={3}
