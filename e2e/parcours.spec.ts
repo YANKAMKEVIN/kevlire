@@ -206,7 +206,10 @@ test('acheter puis activer un code débloque tout, et l’achat survit au rechar
   await expect(page.getByTestId('complet-message')).toContainText('code');
   // Un code faux est refusé avec une explication.
   const code = await testCode(1234);
-  await page.getByTestId('champ-code').fill(code.replace(/.$/, code.endsWith('A') ? 'B' : 'A'));
+  // On change un caractère au milieu de la signature : le dernier ne porte en partie que des bits
+  // de remplissage (69 octets en base32), et « A » → « B » y donnait parfois le même code.
+  const i = code.length - 12;
+  await page.getByTestId('champ-code').fill(code.slice(0, i) + (code[i] === 'A' ? 'B' : 'A') + code.slice(i + 1));
   await page.getByTestId('activer-code').click();
   await expect(page.getByTestId('complet-message')).toHaveAttribute('role', 'alert');
   await expect(page.getByTestId('complet')).toBeVisible();
