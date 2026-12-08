@@ -22,15 +22,34 @@ def cle_play
 end
 PISTES = %w[internal alpha beta production].freeze
 
-# L'API ne sait ni créer une appli ni recevoir son tout premier AAB : tant que l'appli
-# n'existe pas dans la Play Console, la CI le signale sans échouer.
-def appli_existe?
-  google_play_track_version_codes(track: "internal", json_key_data: cle_play)
-  true
+# Versions déjà sur Google Play, par piste ({"internal" => [12, 13], ...}), lues dans UNE seule
+# « edit » de l'API (aussitôt annulée) : Google limite le nombre d'edits par jour et par appli,
+# et google_play_track_version_codes en ouvre une par piste interrogée.
+# nil si l'appli n'existe pas encore : l'API ne sait ni créer une appli ni recevoir son tout
+# premier AAB, la CI le signale alors sans échouer.
+def versions_play
+  require "supply"
+  require "supply/options"
+  paquet = CredentialsManager::AppfileConfig.try_fetch_value(:package_name)
+  Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options,
+                                                     json_key_data: cle_play, package_name: paquet)
+  client = Supply::Client.make_from_config
+  client.begin_edit(package_name: paquet)
+  begin
+    client.tracks.to_h do |piste|
+      [piste.track, (piste.releases || []).flat_map { |r| r.version_codes || [] }.map(&:to_i)]
+    end
+  ensure
+    client.abort_current_edit
+  end
 rescue StandardError => e
-  raise if e.is_a?(FastlaneCore::Interface::FastlaneError) && e.message.include?("PLAY_SERVICE_ACCOUNT_JSON")
-  # Seule l'appli absente compte ici ; une piste vide ou autre souci se verra à l'envoi.
-  e.message !~ /package not found|applicationNotFound/i
+  raise unless e.message =~ /package not found|applicationNotFound/i
+  nil
+end
+
+def appli_absente
+  UI.important("Appli #{CredentialsManager::AppfileConfig.try_fetch_value(:package_name)} pas encore créée sur Google Play : " \
+               "créez-la dans la Play Console (docs/google-play.md).")
 end
 
 platform :android do
@@ -42,17 +61,10 @@ platform :android do
     UI.user_error!("AAB introuvable : #{aab.inspect}") unless aab && File.exist?(aab)
     UI.user_error!("versionCode manquant") unless version_code.positive?
 
-    unless appli_existe?
-      UI.important("Appli #{CredentialsManager::AppfileConfig.try_fetch_value(:package_name)} pas encore créée sur Google Play : " \
-                   "créez-la dans la Play Console et envoyez ce premier AAB à la main (docs/google-play.md).")
-      next
-    end
+    pistes = versions_play
+    next appli_absente unless pistes
 
-    deja = PISTES.flat_map do |piste|
-      google_play_track_version_codes(track: piste, json_key_data: cle_play)
-    rescue StandardError
-      [] # piste encore vide
-    end
+    deja = pistes.values_at(*PISTES).compact.flatten
     if deja.include?(version_code)
       UI.important("versionCode #{version_code} déjà sur Google Play : rien à envoyer (montez la version pour publier).")
       next
@@ -73,10 +85,13 @@ platform :android do
         skip_upload_screenshots: !premier
       )
     end
+    # Avant toute version publiée, Google n'accepte que des brouillons : on y va directement
+    # plutôt que de gâcher une edit (et un envoi d'AAB) sur un refus certain.
+    statut = premier ? "draft" : ENV.fetch("PLAY_RELEASE_STATUS", "completed")
     begin
-      envoyer.call(ENV.fetch("PLAY_RELEASE_STATUS", "completed"))
+      envoyer.call(statut)
     rescue StandardError => e
-      raise unless e.message =~ /draft app/i
+      raise unless statut != "draft" && e.message =~ /draft app/i
       # Appli pas encore validée une première fois par Google : seules les versions
       # « brouillon » sont acceptées. On l'envoie en brouillon, à déployer depuis la console.
       UI.important("Appli encore en brouillon chez Google : version envoyée en brouillon.")
@@ -86,15 +101,12 @@ platform :android do
 
   desc "Fiche du Store seule (textes + images), sans nouvelle version"
   lane :fiche do
-    next UI.important("Appli pas encore créée sur Google Play : fiche non envoyée.") unless appli_existe?
+    pistes = versions_play
+    next appli_absente unless pistes
 
     # supply rattache toujours la fiche à une version d'une piste (même sans notes de version) :
     # on lui donne la plus récente de la piste interne.
-    version = begin
-      google_play_track_version_codes(track: "internal", json_key_data: cle_play).map(&:to_i).max
-    rescue StandardError
-      nil # piste interne encore vide
-    end
+    version = (pistes["internal"] || []).max
     # Avant le tout premier AAB, rien à faire : la voie « interne » envoie alors la fiche complète.
     next UI.important("Aucune version sur la piste interne : la fiche partira avec le premier AAB.") unless version
 
