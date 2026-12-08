@@ -4,11 +4,13 @@
 import type { JSX } from 'preact';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { setSfxEnabled } from '../audio/sfx';
-import { loadClipBank } from '../audio/clips';
+import { htmlAudioPlayer, loadClipBank } from '../audio/clips';
 import { createSpeaker, type Speaker } from '../audio/speech';
 import { LESSONS } from '../content/lessons';
 import { needsFullVersion } from '../domain/access';
 import { dayNumber } from '../domain/mastery';
+import { brancherNatif } from '../native/natif';
+import { voixDuTelephone } from '../native/voix';
 import { codeFromHash, verifyCode } from '../licence/code';
 import { PUBLIC_KEY } from '../licence/publicKey';
 import { persist, type KeyValueStore, type LoadResult } from '../save/storage';
@@ -27,7 +29,7 @@ const CHILD_ROUTES: ReadonlySet<Route['name']> = new Set(['carte', 'seance', 'bi
 
 export function App({ store, initial, speaker: injected, shop: injectedShop }: { store: KeyValueStore; initial: LoadResult; speaker?: Speaker; shop?: Shop }): JSX.Element {
   const [state, dispatch] = useReducer(reducer, null, (): AppState => ({ save: initial.save, route: { name: 'accueil' } }));
-  const speaker = useMemo(() => injected ?? createSpeaker(), []);
+  const speaker = useMemo(() => injected ?? createSpeaker(globalThis.speechSynthesis, htmlAudioPlayer, voixDuTelephone()), []);
   const shop = useMemo(() => injectedShop ?? createShop(window, import.meta.env.VITE_ACHAT_URL as string | undefined, (url) => window.open(url, '_blank', 'noopener')), []);
   const [subtitle, setSubtitle] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(initial.recovered ? 'La dernière sauvegarde était abîmée : la copie de secours a été restaurée.' : null);
@@ -110,6 +112,20 @@ export function App({ store, initial, speaker: injected, shop: injectedShop }: {
       },
     }),
     [state],
+  );
+
+  // Appli Android : bouton retour du téléphone et mise en arrière-plan.
+  const live = useRef(ctx);
+  live.current = ctx;
+  useEffect(
+    () =>
+      brancherNatif({
+        route: () => live.current.state.route,
+        aUnProfil: () => activeProfile(live.current.state.save) !== null,
+        go: (r) => live.current.go(r),
+        pause: () => live.current.speaker.cancel(),
+      }),
+    [],
   );
 
   const route = guard(state, profile);

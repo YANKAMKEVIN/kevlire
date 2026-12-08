@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Corail de Plume (fond de l'icône) et crème de l'appli (theme_color / background_color du manifeste web). -->
+    <color name="ic_launcher_background">#FF6B57</color>
+    <color name="plume_fond">#FFF6E9</color>
+</resources>

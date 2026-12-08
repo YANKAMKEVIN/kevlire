@@ -1,0 +1,12 @@
+{
+  "appId": "dev.kevin.kevlire",
+  "appName": "Plume",
+  "webDir": "dist",
+  "backgroundColor": "#FFF6E9",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#FFF6E9",
+    "allowMixedContent": false,
+    "captureInput": false
+  }
+}

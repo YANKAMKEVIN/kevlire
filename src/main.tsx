@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { render } from 'preact';
 import '@fontsource/andika/latin-400.css';
 import '@fontsource/andika/latin-700.css';
@@ -15,6 +16,7 @@ import { browserStore, load } from './save/storage';
 const store = browserStore();
 render(<App store={store} initial={load(store)} />, document.getElementById('app')!);
 
-if ('serviceWorker' in navigator && import.meta.env.PROD && !new URLSearchParams(location.search).has('e2e')) {
+// Hors ligne : service worker dans le navigateur ; l'appli Android embarque déjà tous ses fichiers.
+if ('serviceWorker' in navigator && import.meta.env.PROD && !Capacitor.isNativePlatform() && !new URLSearchParams(location.search).has('e2e')) {
   void import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }));
 }

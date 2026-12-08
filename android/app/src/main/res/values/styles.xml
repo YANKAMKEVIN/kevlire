@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Thème de base : fond crème de Plume partout (aucun flash blanc ni noir au lancement). -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/ic_launcher_background</item>
+        <item name="colorPrimaryDark">@color/plume_fond</item>
+        <item name="colorAccent">@color/ic_launcher_background</item>
+        <item name="android:windowBackground">@color/plume_fond</item>
+    </style>
+
+    <!-- Barres du système crème, icônes sombres : l'appli se lit comme une page de livre. -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+        <item name="android:windowBackground">@color/plume_fond</item>
+        <item name="android:statusBarColor">@color/plume_fond</item>
+        <item name="android:navigationBarColor">@color/plume_fond</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <!-- Écran de démarrage (API SplashScreen d'Android 12, rétroportée) : Plume sur le fond crème. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/plume_fond</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

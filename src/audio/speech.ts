@@ -1,5 +1,6 @@
 /**
- * La voix de Plume : synthèse vocale du navigateur, en français.
+ * La voix de Plume : synthèse vocale du navigateur, en français (ou moteur natif du
+ * téléphone dans l'appli Android, dont la WebView n'a pas de synthèse vocale).
  * Tout passe par une file d'attente pour ne jamais superposer deux phrases,
  * et l'appli fonctionne sans voix (sous-titres) si aucune n'est disponible.
  */
@@ -10,6 +11,13 @@ export interface SpeechOptions {
 }
 
 import { EMPTY_BANK, htmlAudioPlayer, type ClipBank, type ClipPlayer } from './clips';
+
+/** Moteur de synthèse natif (appli Android : moteur TTS du téléphone, voir src/native/voix.ts). */
+export interface NativeVoice {
+  /** Se résout quand la phrase est dite (ou abandonnée). */
+  speak(text: string, rate: number, pitch: number): Promise<void>;
+  stop(): void;
+}
 
 export interface Speaker {
   say(text: string, opts?: SpeechOptions): Promise<void>;
@@ -61,6 +69,7 @@ export function pickVoice(
 export function createSpeaker(
   synth: SpeechSynthesis | undefined = globalThis.speechSynthesis,
   player: ClipPlayer = htmlAudioPlayer,
+  native?: NativeVoice,
 ): Speaker {
   const listeners = new Set<(t: string) => void>();
   let clips: ClipBank = EMPTY_BANK;
@@ -94,6 +103,20 @@ export function createSpeaker(
   const synthesize = (text: string, opts: SpeechOptions, notify: boolean): Promise<void> =>
     new Promise((resolve) => {
       if (notify) listeners.forEach((l) => l(text));
+      const r = (opts.rate ?? rate) * (opts.sound ? 0.8 : 1);
+      const pitch = opts.sound ? 1.15 : 1.05;
+      if (native) {
+        let done = false;
+        const finish = (): void => {
+          if (done) return;
+          done = true;
+          resolve();
+        };
+        native.speak(text, r, pitch).then(finish, finish);
+        // Garde-fou : un moteur natif muet ne doit jamais bloquer la séance.
+        setTimeout(finish, 2500 + text.length * 220);
+        return;
+      }
       if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
         // Sans voix : on laisse le temps de lire le sous-titre.
         setTimeout(resolve, Math.min(1800, 400 + text.length * 60));
@@ -103,8 +126,8 @@ export function createSpeaker(
       u.lang = 'fr-FR';
       const voice = pickVoice(synth.getVoices(), preferred);
       if (voice) u.voice = voice;
-      u.rate = (opts.rate ?? rate) * (opts.sound ? 0.8 : 1);
-      u.pitch = opts.sound ? 1.15 : 1.05;
+      u.rate = r;
+      u.pitch = pitch;
       let done = false;
       const finish = (): void => {
         if (done) return;
@@ -120,7 +143,7 @@ export function createSpeaker(
 
   return {
     get available() {
-      return clips.size > 0 || voices().length > 0;
+      return clips.size > 0 || native !== undefined || voices().length > 0;
     },
     get recorded() {
       return clips.size;
@@ -145,6 +168,7 @@ export function createSpeaker(
       chain = Promise.resolve();
       playing?.stop();
       playing = null;
+      native?.stop();
       try {
         synth?.cancel();
       } catch {
