@@ -1,6 +1,6 @@
 {
   "name": "kevlire",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Lire avec Plume — j’apprends à lire (4-7 ans), PWA hors ligne",
   "scripts": {
     "dev": "vite",
