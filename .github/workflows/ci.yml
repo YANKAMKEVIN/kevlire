@@ -54,17 +54,11 @@ jobs:
           name: playwright-report
           path: playwright-report
 
-  deploiement:
-    name: GitHub Pages
+  site:
+    name: Site (build GitHub Pages)
     if: github.ref == 'refs/heads/main'
     needs: [qualite, parcours]
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,8 +71,24 @@ jobs:
           BASE_PATH: /${{ github.event.repository.name }}/
           # Adresse de la page de paiement (variable de dépôt) ; vide = vente pas encore ouverte.
           VITE_ACHAT_URL: ${{ vars.VITE_ACHAT_URL }}
+      - name: La page de confidentialité (exigée par Google Play) fait partie du site
+        run: test -s dist/confidentialite.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  # Déploiement dans un job séparé : dans le même job, deploy-pages listait parfois les
+  # artefacts avant que « github-pages » y apparaisse (échecs du 8/12 à 00:19 et 10:42).
+  deploiement:
+    name: GitHub Pages
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
