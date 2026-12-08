@@ -39,5 +39,7 @@ export function decodeBase32(text: string): Uint8Array | null {
       buffer &= (1 << bits) - 1;
     }
   }
+  // Les bits de remplissage doivent être nuls : un code n'a qu'une seule écriture valide.
+  if (bits >= 5 || buffer !== 0) return null;
   return out;
 }
