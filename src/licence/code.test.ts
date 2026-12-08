@@ -29,6 +29,13 @@ describe('base32', () => {
     const sloppy = text.toLowerCase().replace(/0/g, 'o').replace(/1/g, 'l').replace(/(.{4})/g, '$1 -');
     expect([...decodeBase32(sloppy)!]).toEqual([...bytes]);
   });
+  it('refuse un remplissage non nul : une seule écriture par suite d’octets', () => {
+    // 1 octet = 8 bits = 2 caractères, dont 2 bits de remplissage dans le second.
+    expect([...decodeBase32('ZW')!]).toEqual([255]);
+    for (const tail of ['X', 'Y', 'Z']) expect(decodeBase32(`Z${tail}`)).toBeNull();
+    // Un caractère entier en trop n'est pas non plus accepté.
+    expect(decodeBase32('ZW0')).toBeNull();
+  });
   it('refuse un caractère étranger', () => {
     expect(decodeBase32('ABC!')).toBeNull();
     expect(decodeBase32('ABCU')).toBeNull();
@@ -57,6 +64,14 @@ describe('codes de déblocage', () => {
       const check = await verifyCode(swapped, publicJwk);
       expect(check.ok).toBe(false);
     }
+  });
+  it('refuse toute autre écriture du dernier caractère (bits de remplissage)', async () => {
+    const code = await signCode(5, privateKey);
+    const body = normalizeCode(code);
+    const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    let accepted = 0;
+    for (const ch of alphabet) if ((await verifyCode(body.slice(0, -1) + ch, publicJwk)).ok) accepted++;
+    expect(accepted).toBe(1);
   });
   it('refuse un code signé par une autre clé', async () => {
     const other = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
