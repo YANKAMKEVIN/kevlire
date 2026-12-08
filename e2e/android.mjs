@@ -43,6 +43,8 @@ async function jouerSeance(page) {
 }
 
 let error = null;
+/** Erreurs JavaScript provoquées exprès (refus d'achat sur l'émulateur). */
+const attendues = [];
 try {
   const t0 = Date.now();
   const page = await launch(APK);
@@ -55,12 +57,18 @@ try {
   check(await page.evaluate(() => window.Capacitor?.isNativePlatform() && document.documentElement.classList.contains('natif')), 'pont natif Capacitor actif');
   check((await sh('logcat -d -s Capacitor/Console:*')).includes(`PLUME natif prêt v${VERSION}`), `retour et pause branchés (journal : « natif prêt v${VERSION} »)`);
   check(await page.evaluate(() => window.Capacitor.isPluginAvailable('TextToSpeech') && window.Capacitor.isPluginAvailable('PlumeAchats')), 'plugins voix du téléphone et achats Google Play présents');
-  // Achats : sur l'émulateur sans Play Store, Google Play répond « indisponible » sans planter l'appli.
+  // Achats : sur l'émulateur, le produit n'existe pas : Google Play refuse proprement, sans planter
+  // l'appli. Capacitor journalise ce refus en erreur : ces lignes-là sont attendues.
+  const erreursJs = async () => (await sh('logcat -d -s Capacitor/Console:E')).split('\n').map((l) => l.trim()).filter((l) => /\sE\s/.test(l));
+  const avantAchat = new Set(await erreursJs());
   const achat = await page.evaluate(() => Promise.race([
     window.Capacitor.Plugins.PlumeAchats.prix().then((r) => `prix ${r.prix}`, (e) => `refus propre : ${e.message}`),
     new Promise((r) => setTimeout(() => r('pas de réponse'), 20000)),
   ]));
   check(achat !== 'pas de réponse', `pont d'achat Google Play joignable (${achat})`);
+  await sleep(1000);
+  attendues.push(...(await erreursJs()).filter((l) => !avantAchat.has(l)));
+  console.log(`      erreurs journalisées par ce refus voulu : ${attendues.length}`);
   const langues = await page.evaluate(() => window.Capacitor.Plugins.TextToSpeech.getSupportedLanguages().then((r) => r.languages.filter((l) => l.startsWith('fr')).join(' '), (e) => `erreur ${e.message}`));
   console.log(`      voix françaises du moteur Android : ${langues || 'aucune (sous-titres à l’écran)'}`);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'portrait : aucun débordement horizontal');
@@ -137,4 +145,4 @@ try {
 } catch (e) {
   error = e;
 }
-await finish(error);
+await finish(error, { attendues });

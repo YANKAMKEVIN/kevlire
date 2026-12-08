@@ -171,8 +171,9 @@ export const measureFps = (page) =>
       }),
   );
 
-/** Fin du parcours : plantages natifs, erreurs JavaScript, bilan et code de sortie. */
-export async function finish(error) {
+/** Fin du parcours : plantages natifs, erreurs JavaScript, bilan et code de sortie.
+ * @param {unknown} error @param {{ attendues?: string[] }} [options] */
+export async function finish(error, { attendues = [] } = {}) {
   if (error) {
     check(false, `parcours interrompu : ${error instanceof Error ? error.message : error}`);
     await shot('erreur').catch(() => {});
@@ -181,7 +182,8 @@ export async function finish(error) {
   const log = await sh('logcat -d').catch(() => '');
   const crash = log.split('\n').filter((l) => /FATAL EXCEPTION|AndroidRuntime.*dev\.kevin|Fatal signal|Force removing ActivityRecord.*dev\.kevin.*app died/.test(l));
   check(crash.length === 0, `aucun plantage natif${crash.length ? ' : ' + crash.slice(0, 2).join(' | ') : ''}`);
-  const jsErr = log.split('\n').filter((l) => /Capacitor\/Console/.test(l) && /\sE\s|Uncaught|TypeError|ReferenceError/.test(l));
+  // `attendues` : erreurs provoquées exprès par le parcours (ex. appel natif refusé), à ne pas compter.
+  const jsErr = log.split('\n').filter((l) => /Capacitor\/Console/.test(l) && /\sE\s|Uncaught|TypeError|ReferenceError/.test(l) && !attendues.includes(l.trim()));
   check(jsErr.length === 0, `aucune erreur JavaScript${jsErr.length ? ' : ' + jsErr.slice(0, 3).join(' | ') : ''}`);
   writeFileSync(`${OUT}/android-logcat.txt`, log);
   await device.close();
