@@ -5,6 +5,9 @@ import { useApp } from '../../app/context';
 import { decode, serialize } from '../../save/storage';
 import { Bouton, Illus } from '../components/kit';
 
+/** Politique de confidentialité publiée avec le site (public/confidentialite.html), exigée par Google Play. */
+export const URL_CONFIDENTIALITE = 'https://yankamkevin.github.io/kevlire/confidentialite.html';
+
 export function Donnees(): JSX.Element {
   const { state, dispatch } = useApp();
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -82,6 +85,13 @@ export function Donnees(): JSX.Element {
           {message}
         </p>
       )}
+      <h3>Confidentialité</h3>
+      <p class="note">
+        Plume ne collecte aucune donnée : ni compte, ni publicité, ni mesure d’audience.{' '}
+        <a class="donnees__lien" href={URL_CONFIDENTIALITE} target="_blank" rel="noopener" data-testid="lien-confidentialite">
+          Lire la politique de confidentialité
+        </a>
+      </p>
     </div>
   );
 }

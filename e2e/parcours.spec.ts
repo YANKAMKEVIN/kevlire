@@ -99,6 +99,8 @@ test('espace parents : barrière, progrès, réglages, export', async ({ page })
   const download = page.waitForEvent('download');
   await page.getByTestId('exporter').click();
   expect((await download).suggestedFilename()).toMatch(/^lire-avec-plume-.*\.json$/);
+  // Google Play exige la politique de confidentialité dans l'appli (ici, derrière la barrière parentale).
+  await expect(page.getByTestId('lien-confidentialite')).toHaveAttribute('href', 'https://yankamkevin.github.io/kevlire/confidentialite.html');
 });
 
 test('une sauvegarde abîmée ne bloque pas l’appli', async ({ page }) => {
